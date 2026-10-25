@@ -208,16 +208,31 @@
                             <h2 id="insp-veh-title" style="font-size: 1.35rem; font-weight: 700;">EV-001</h2>
                             <span id="insp-veh-subtitle">Loading vehicle specifications...</span>
                         </div>
-                        <div style="display: flex; gap: 0.5rem; align-items: center;">
-                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Operation:</label>
-                            <select id="insp-status-select" class="sim-select" style="padding: 0.35rem 0.65rem;">
-                                <option value="Parked">Parked</option>
-                                <option value="En Route">En Route (Driving)</option>
-                                <option value="Fast Charging">Fast Charging (DC)</option>
-                                <option value="Slow Charging">Slow Charging (AC)</option>
-                                <option value="Idle">Idle</option>
-                                <option value="Maintenance Required">Maintenance Bay</option>
-                            </select>
+                        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+                            <div style="display: flex; gap: 0.35rem; align-items: center;">
+                                <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Vehicle:</label>
+                                <select id="vehicle-select" class="sim-select" style="padding: 0.35rem 0.65rem;" onchange="App.selectVehicle(this.value)">
+                                    <option value="EV-001">EV-001 (CyberPulse GT)</option>
+                                    <option value="EV-002">EV-002 (AeroVanguard 7)</option>
+                                    <option value="EV-003">EV-003 (VoltTransit Van)</option>
+                                    <option value="EV-004">EV-004 (Nexus Urban E1)</option>
+                                    <option value="EV-005">EV-005 (Apex Cruiser)</option>
+                                    <option value="EV-006">EV-006 (TerraCargo Hauler)</option>
+                                    <option value="EV-007">EV-007 (Hyperion Sprint)</option>
+                                    <option value="EV-008">EV-008 (Solstice Shuttle)</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 0.35rem; align-items: center;">
+                                <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Operation:</label>
+                                <select id="insp-status-select" class="sim-select" style="padding: 0.35rem 0.65rem;">
+                                    <option value="Parked">Parked</option>
+                                    <option value="En Route">En Route (Driving)</option>
+                                    <option value="Fast Charging">Fast Charging (DC)</option>
+                                    <option value="Slow Charging">Slow Charging (AC)</option>
+                                    <option value="Idle">Idle</option>
+                                    <option value="Maintenance Required">Maintenance Bay</option>
+                                </select>
+                            </div>
                         </div>
                     </div>
 
