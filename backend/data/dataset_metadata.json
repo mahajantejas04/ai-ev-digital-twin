@@ -1,0 +1,81 @@
+{
+  "dataset_name": "NASA Ames Prognostics Center of Excellence (PCoE) Li-ion Battery Aging Dataset",
+  "license": "Public Domain (US Gov / CC0 Compatible)",
+  "source": "NASA Ames Research Center Prognostics Data Repository",
+  "cells": [
+    "B0005",
+    "B0006",
+    "B0007",
+    "B0018"
+  ],
+  "cell_chemistry": "Lithium-ion 18650 cylindrical",
+  "nominal_capacity_ah": 2.0,
+  "nominal_voltage_v": 3.7,
+  "total_records": 636,
+  "target_variables": {
+    "soh_percent": "Continuous regression target, calculated as (Capacity / 2.0) * 100",
+    "degradation_class": "Categorical risk: Healthy (SOH >= 85%), Inspection Recommended (75% <= SOH < 85%), Maintenance Required (SOH < 75%)"
+  },
+  "features": [
+    "cycle_index",
+    "internal_resistance_mohm",
+    "discharge_duration_s",
+    "voltage_mean",
+    "voltage_max",
+    "voltage_min",
+    "temp_max",
+    "temp_mean",
+    "energy_wh"
+  ],
+  "split_strategy": {
+    "train_cells": [
+      "B0005",
+      "B0007"
+    ],
+    "val_cells": [
+      "B0006"
+    ],
+    "test_cells": [
+      "B0018"
+    ],
+    "rationale": "Battery-wise separation to strictly prevent cycle-level data leakage across identical cell lifecycles."
+  },
+  "battery_summary": {
+    "B0005": {
+      "total_cycles": 168,
+      "start_capacity_ah": 1.8521,
+      "end_capacity_ah": 1.3663,
+      "start_soh_percent": 92.61,
+      "end_soh_percent": 68.32,
+      "start_resistance_mohm": 72.22,
+      "end_resistance_mohm": 220.39
+    },
+    "B0006": {
+      "total_cycles": 168,
+      "start_capacity_ah": 2.0291,
+      "end_capacity_ah": 1.2509,
+      "start_soh_percent": 101.45,
+      "end_soh_percent": 62.55,
+      "start_resistance_mohm": 59.52,
+      "end_resistance_mohm": 259.34
+    },
+    "B0007": {
+      "total_cycles": 168,
+      "start_capacity_ah": 1.8898,
+      "end_capacity_ah": 1.4893,
+      "start_soh_percent": 94.49,
+      "end_soh_percent": 74.47,
+      "start_resistance_mohm": 71.64,
+      "end_resistance_mohm": 189.5
+    },
+    "B0018": {
+      "total_cycles": 132,
+      "start_capacity_ah": 1.8511,
+      "end_capacity_ah": 1.4381,
+      "start_soh_percent": 92.55,
+      "end_soh_percent": 71.91,
+      "start_resistance_mohm": 74.65,
+      "end_resistance_mohm": 196.09
+    }
+  }
+}

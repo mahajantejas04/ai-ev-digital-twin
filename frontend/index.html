@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered 3D Digital Twin for Predictive EV Maintenance</title>
+    <link rel="stylesheet" href="/static/css/styles.css">
+    
+    <!-- Three.js & OrbitControls for WebGL 3D Simulation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <!-- Chart.js for Telemetry & ML Benchmarks -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+    <!-- Header & Navigation -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="header-brand">
+                <div class="brand-icon">⚡</div>
+                <div>
+                    <h1 class="brand-title">EV Digital Twin AI Platform</h1>
+                    <p class="brand-subtitle">Physics-Informed Fleet Simulation &amp; Predictive Battery Maintenance</p>
+                </div>
+            </div>
+
+            <nav class="header-nav">
+                <button class="nav-tab-btn active" data-tab="tab-overview">
+                    <span>🏢</span> Fleet &amp; 3D Scene
+                </button>
+                <button class="nav-tab-btn" data-tab="tab-inspector">
+                    <span>🔬</span> Vehicle Twin Inspector
+                </button>
+                <button class="nav-tab-btn" data-tab="tab-maintenance">
+                    <span>🛠️</span> Maintenance Center
+                </button>
+                <button class="nav-tab-btn" data-tab="tab-ml">
+                    <span>📊</span> ML Analytics
+                </button>
+                <button class="nav-tab-btn" data-tab="tab-docs">
+                    <span>📖</span> Dataset &amp; Physics
+                </button>
+            </nav>
+
+            <div class="header-actions">
+                <div class="connection-badge">
+                    <div id="conn-dot" class="connection-dot"></div>
+                    <span id="conn-text">Connecting...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="main-content">
+
+        <!-- Simulation Control Bar -->
+        <section class="sim-control-bar">
+            <div class="sim-info-group">
+                <div class="sim-info-item">
+                    <span class="sim-info-label">Simulation State</span>
+                    <span id="sim-status-badge" class="kpi-badge badge-blue">PAUSED</span>
+                </div>
+                <div class="sim-info-item">
+                    <span class="sim-info-label">Simulated Time</span>
+                    <span id="sim-clock-val" class="sim-info-val">00:00:00</span>
+                </div>
+                <div class="sim-info-item">
+                    <span class="sim-info-label">Speed Multiplier</span>
+                    <select id="select-sim-speed" class="sim-select">
+                        <option value="1.0">1.0x Real-time</option>
+                        <option value="2.0">2.0x Fast</option>
+                        <option value="5.0">5.0x Accelerated</option>
+                        <option value="10.0">10.0x High Speed</option>
+                    </select>
+                </div>
+                <div class="sim-info-item">
+                    <span class="sim-info-label">Injected Scenario</span>
+                    <select id="select-sim-scenario" class="sim-select">
+                        <option value="NORMAL">Standard Fleet Operations (Nominal)</option>
+                        <option value="ACCELERATED_DEGRADATION">Accelerated Degradation (High C-rate &amp; Stress)</option>
+                        <option value="THERMAL_ANOMALY">Cooling Loop Malfunction (Thermal Spike)</option>
+                        <option value="VOLTAGE_SAG_ANOMALY">Internal Resistance Sag (Cell Aging)</option>
+                        <option value="SENSOR_DRIFT_ANOMALY">BMS Current Sensor Calibration Drift</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="sim-btn-group">
+                <button id="btn-sim-start" class="btn btn-primary">
+                    <span>▶</span> Run Simulation
+                </button>
+                <button id="btn-sim-pause" class="btn btn-secondary" style="display: none;">
+                    <span>⏸</span> Pause
+                </button>
+                <button id="btn-sim-reset" class="btn btn-danger">
+                    <span>🔄</span> Reset Baseline
+                </button>
+            </div>
+        </section>
+
+        <!-- KPI Summary Cards -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <span class="kpi-title">Total Monitored Fleet</span>
+                <div class="kpi-value-row">
+                    <span id="kpi-total-evs" class="kpi-val">8</span>
+                    <span class="kpi-badge badge-blue">Active Twins</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Healthy Vehicles</span>
+                <div class="kpi-value-row">
+                    <span id="kpi-healthy-evs" class="kpi-val">-</span>
+                    <span class="kpi-badge badge-healthy">SOH &ge; 85%</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Inspection Recommended</span>
+                <div class="kpi-value-row">
+                    <span id="kpi-warning-evs" class="kpi-val">-</span>
+                    <span class="kpi-badge badge-warning">75% &le; SOH &lt; 85%</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Maintenance Required</span>
+                <div class="kpi-value-row">
+                    <span id="kpi-maintenance-evs" class="kpi-val">-</span>
+                    <span class="kpi-badge badge-danger">SOH &lt; 75% / Fault</span>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-title">Fleet Mean SOH</span>
+                <div class="kpi-value-row">
+                    <span id="kpi-avg-soh" class="kpi-val">-</span>
+                    <span class="kpi-badge badge-blue">Capacity Health</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: FLEET OVERVIEW & 3D SCENE -->
+        <div id="tab-overview" class="tab-pane active">
+            <!-- 3D Fleet Viewport & Controls -->
+            <div class="scene-card">
+                <div class="scene-header">
+                    <div class="scene-title">
+                        <span>🎮</span> Interactive 3D Fleet Testing &amp; Charging Depo
+                    </div>
+                    <div class="scene-controls-overlay">
+                        <button id="btn-view-overview" class="btn btn-secondary btn-sm">Wide Overview</button>
+                        <button id="btn-view-focus" class="btn btn-secondary btn-sm">Focus Selected</button>
+                        <button id="btn-view-topdown" class="btn btn-secondary btn-sm">Top-Down</button>
+                        <button id="btn-view-xray" class="btn btn-secondary btn-sm">Battery X-Ray</button>
+                    </div>
+                </div>
+
+                <div id="three-canvas-container" class="canvas-container">
+                    <div id="webgl-fallback" class="fallback-message">
+                        <h3>3D WebGL Canvas Unavailable</h3>
+                        <p>Your browser hardware acceleration or WebGL context is disabled. Fleet telemetry, ML predictions, and maintenance analytics continue running via the API.</p>
+                    </div>
+
+                    <div class="scene-hud-overlay">
+                        <div class="hud-item">Selected: <span id="hud-selected-id">EV-001</span></div>
+                        <div class="hud-item">Controls: <span>Click car to inspect &bull; Drag to orbit &bull; Scroll to zoom</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fleet Real-time Table -->
+            <div class="card" style="margin-top: 1.5rem;">
+                <div class="card-header">
+                    <h2 class="card-title">Virtual EV Fleet Live Telemetry Status</h2>
+                    <span style="font-size: 0.78rem; color: var(--text-muted);">Click any row to select vehicle and focus Digital Twin</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Vehicle &amp; Type</th>
+                                <th>Status</th>
+                                <th>SOC (%)</th>
+                                <th>Physical SOH</th>
+                                <th>ML Predicted SOH</th>
+                                <th>Voltage</th>
+                                <th>Temperature</th>
+                                <th>Internal Resistance</th>
+                                <th>Health Risk Category</th>
+                            </tr>
+                        </thead>
+                        <tbody id="fleet-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: INDIVIDUAL VEHICLE DIGITAL TWIN INSPECTOR -->
+        <div id="tab-inspector" class="tab-pane">
+            <div class="twin-viewport-grid">
+                <!-- Left: Physical Gauges & ML Comparison -->
+                <div class="inspector-card">
+                    <div class="inspector-header">
+                        <div class="inspector-title-group">
+                            <h2 id="insp-veh-title" style="font-size: 1.35rem; font-weight: 700;">EV-001</h2>
+                            <span id="insp-veh-subtitle">Loading vehicle specifications...</span>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Operation:</label>
+                            <select id="insp-status-select" class="sim-select" style="padding: 0.35rem 0.65rem;">
+                                <option value="Parked">Parked</option>
+                                <option value="En Route">En Route (Driving)</option>
+                                <option value="Fast Charging">Fast Charging (DC)</option>
+                                <option value="Slow Charging">Slow Charging (AC)</option>
+                                <option value="Idle">Idle</option>
+                                <option value="Maintenance Required">Maintenance Bay</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Gauges Grid -->
+                    <div class="gauges-grid">
+                        <div class="gauge-box">
+                            <span class="gauge-label">State of Charge (SOC)</span>
+                            <div><span id="gauge-soc" class="gauge-val">--</span><span class="gauge-unit">%</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Physical State of Health (SOH)</span>
+                            <div><span id="gauge-soh" class="gauge-val">--</span><span class="gauge-unit">%</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Terminal Pack Voltage</span>
+                            <div><span id="gauge-voltage" class="gauge-val">--</span><span class="gauge-unit">V</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Pack Current (I)</span>
+                            <div><span id="gauge-current" class="gauge-val">--</span><span class="gauge-unit">A</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Battery Temperature</span>
+                            <div><span id="gauge-temp" class="gauge-val">--</span><span class="gauge-unit">°C</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Internal Resistance (R_int)</span>
+                            <div><span id="gauge-r-int" class="gauge-val">--</span><span class="gauge-unit">mΩ</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Available Usable Energy</span>
+                            <div><span id="gauge-capacity" class="gauge-val">--</span><span class="gauge-unit">kWh</span></div>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Full Equivalent Cycles</span>
+                            <div><span id="gauge-cycles" class="gauge-val">--</span><span class="gauge-unit">cycles</span></div>
+                        </div>
+                    </div>
+
+                    <!-- Physical Telemetry vs Machine Learning Inferences -->
+                    <div class="comparison-banner">
+                        <div class="comp-header">
+                            <span>🤖 Digital Twin ML Prognostic Inferences</span>
+                            <span style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">Strictly Partitioned from Simulated Telemetry</span>
+                        </div>
+                        <div class="comp-row">
+                            <span>Gradient Boosting Predicted SOH:</span>
+                            <span id="comp-ml-soh" class="comp-val">--</span>
+                        </div>
+                        <div class="comp-row">
+                            <span>Degradation Risk Classification:</span>
+                            <span id="comp-ml-deg" class="comp-val">--</span>
+                        </div>
+                    </div>
+
+                    <!-- Preventive Maintenance Recommendation Alert -->
+                    <div id="insp-rec-banner" class="alert-item-card">
+                        <div class="alert-content-group">
+                            <div class="alert-reason">
+                                <strong>Diagnostic Root Cause:</strong> <span id="insp-rec-reason">Nominal telemetry parameters observed.</span>
+                            </div>
+                            <div class="alert-action-rec">
+                                <strong>Recommended Action:</strong> <span id="insp-rec-action">Continue standard operational deployment.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Telemetry Live Charts -->
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <span class="chart-title">Terminal Voltage Curve (Equivalent Circuit Model)</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">V = OCV(SOC) - I&middot;R - V_pol</span>
+                        </div>
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="chart-voltage"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <span class="chart-title">Pack Thermal Dynamics &amp; Active Cooling</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Joule Heat (I&sup2;R) vs Convective Loss &amp; Chiller</span>
+                        </div>
+                        <div class="chart-canvas-wrapper">
+                            <canvas id="chart-temperature"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: PREDICTIVE MAINTENANCE CENTER -->
+        <div id="tab-maintenance" class="tab-pane">
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Fleet Predictive Maintenance Action Center</h2>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                            Rule-guided preventive alerts generated from ML degradation forecasts and Isolation Forest anomaly scores.
+                        </p>
+                    </div>
+
+                    <div class="alerts-filter-bar" style="margin-bottom: 0;">
+                        <select id="alert-filter-risk" class="sim-select">
+                            <option value="">All Alert Categories</option>
+                            <option value="Maintenance Required">Maintenance Required Only</option>
+                            <option value="Inspection Recommended">Inspection Recommended Only</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="padding: 1.25rem;">
+                    <div id="alerts-list-container">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: MACHINE LEARNING BENCHMARK ANALYTICS -->
+        <div id="tab-ml" class="tab-pane">
+            <!-- ML Comparison Table -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Battery SOH Model Benchmarking &amp; Evaluation</h2>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                            Strict battery-wise splitting on NASA PCoE Dataset. Evaluated on held-out test cell B0018 with zero cross-cycle leakage.
+                        </p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="benchmark-table">
+                        <thead>
+                            <tr>
+                                <th>Algorithm</th>
+                                <th>Hyperparameters &amp; Architecture</th>
+                                <th>Test MAE (%)</th>
+                                <th>Test RMSE (%)</th>
+                                <th>Test R&sup2; Score</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="ml-metrics-table-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Degradation Classification & Confusion Matrix -->
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title">Degradation Risk Classifier (Random Forest)</span>
+                        <span class="kpi-badge badge-healthy">Multi-Class Risk</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1rem;">
+                        <div class="gauge-box">
+                            <span class="gauge-label">Accuracy</span>
+                            <span id="cls-accuracy" class="gauge-val">--</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Macro F1</span>
+                            <span id="cls-f1" class="gauge-val">--</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Precision</span>
+                            <span id="cls-precision" class="gauge-val">--</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Recall</span>
+                            <span id="cls-recall" class="gauge-val">--</span>
+                        </div>
+                    </div>
+
+                    <span style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Test Set Confusion Matrix:</span>
+                    <div id="confusion-matrix-grid" class="confusion-matrix-grid">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Feature Importance Chart -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title">Feature Importance Analysis (Tree Models)</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Gini Impurity &amp; Split Contribution</span>
+                    </div>
+                    <div class="chart-canvas-wrapper">
+                        <canvas id="chart-feature-importance"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Degradation Curve Comparison (Actual vs Predicted) -->
+            <div class="chart-card" style="margin-top: 1.25rem;">
+                <div class="chart-header">
+                    <span class="chart-title">NASA Cell B0018 Lifecycle SOH Degradation: Ground Truth vs Predicted</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">Model Generalization Across 132 Discharge Cycles</span>
+                </div>
+                <div class="chart-canvas-wrapper" style="height: 320px;">
+                    <canvas id="chart-soh-comparison"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: DATASET & ARCHITECTURE DOCUMENTATION -->
+        <div id="tab-docs" class="tab-pane">
+            <div class="card" style="padding: 1.5rem;">
+                <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem;">
+                    NASA PCoE Battery Prognostics Dataset Documentation
+                </h2>
+                <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">
+                    The machine learning models in this system are trained on real experimental cycle data from the <strong>NASA Ames Prognostics Center of Excellence (PCoE)</strong>, licensed under Public Domain / US Government Open Data (CC0 Compatible).
+                </p>
+
+                <div style="background-color: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">Experimental Parameters &amp; SOH Formulation</h3>
+                    <ul style="color: var(--text-secondary); font-size: 0.88rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                        <li><strong>Cell Type:</strong> Cylindrical Lithium-ion 18650 cells with 2.0 Ah nominal rated capacity.</li>
+                        <li><strong>Charge Profile:</strong> CC-CV (Constant Current 1.5A to 4.2V, then Constant Voltage cutoff at 20mA).</li>
+                        <li><strong>Discharge Profile:</strong> 2.0A constant current to end-of-discharge cutoff voltage (2.7V for B0005, B0006, B0007; 2.5V for B0018).</li>
+                        <li><strong>SOH Calculation:</strong> <code>SOH (%) = (Measured Capacity in Ah / 2.0 Ah Nominal Capacity) * 100</code>.</li>
+                        <li><strong>End-of-Life (EOL) Standard:</strong> 70% to 80% capacity retention marks the automotive retirement boundary.</li>
+                    </ul>
+                </div>
+
+                <div style="background-color: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">Strict Zero-Data-Leakage Splitting Strategy</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.88rem; margin-bottom: 0.5rem;">
+                        A common flaw in academic ML battery models is random train/test splitting across time-series cycles, which leaks adjacent cycle autocorrelation. We enforce strict cell-level partitioning:
+                    </p>
+                    <ul style="color: var(--text-secondary); font-size: 0.88rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                        <li><strong>Training Set (336 cycles):</strong> Cells B0005 &amp; B0007 (nominal and slow degradation profiles).</li>
+                        <li><strong>Validation Set (168 cycles):</strong> Cell B0006 (accelerated aging cell with steeper degradation slope).</li>
+                        <li><strong>Test Set (132 cycles):</strong> Cell B0018 (completely unseen cell under deeper 2.5V discharge stress).</li>
+                    </ul>
+                </div>
+
+                <div style="background-color: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem;">
+                    <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">Battery Digital Twin Physics Architecture</h3>
+                    <ul style="color: var(--text-secondary); font-size: 0.88rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem;">
+                        <li><strong>Equivalent Circuit Model:</strong> Terminal pack voltage <code>V_term = OCV(SOC) - I&middot;R_int - V_pol</code> with dynamic polarization relaxation.</li>
+                        <li><strong>Thermal Balance:</strong> <code>dT/dt = (I&sup2;R_int - h&middot;A&middot;(T - T_amb) - P_cooling) / (m&middot;c_p)</code> with proportional active coolant control.</li>
+                        <li><strong>Aging Kinetics:</strong> Degradation scaled by Arrhenius thermal acceleration factor <code>exp(-Ea / (R&middot;T))</code> and internal resistance growth <code>R(t) = R0 &middot; (1 + 1.8&middot;((100 - SOH)/100)^1.25)</code>.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Application Script Loader -->
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/scene3d.js"></script>
+    <script src="/static/js/charts.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
