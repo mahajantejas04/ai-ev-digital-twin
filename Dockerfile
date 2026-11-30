@@ -17,9 +17,6 @@ COPY backend ./backend
 COPY frontend ./frontend
 COPY data ./data
 
-# Generate dataset and train ML models if not already present
-RUN python backend/scripts/prepare_data.py && python backend/scripts/train_models.py
-
 # Expose port (default 8000 or Render $PORT)
 EXPOSE 8000
 ENV PORT=8000
