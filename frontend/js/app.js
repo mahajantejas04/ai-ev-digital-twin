@@ -111,27 +111,46 @@ const App = {
 
         if (btnStart) {
             btnStart.addEventListener("click", async () => {
-                await API.startSimulation();
-                this._updateSimControlsUI(true);
-                this.showToast("Simulation Started");
+                try {
+                    await API.startSimulation();
+                    this._updateSimControlsUI(true);
+                    this.showToast("Simulation Started — Telemetry Active");
+                    await this.refreshSimStatus();
+                    await this.pollLoop();
+                } catch (err) {
+                    console.error("Failed to start simulation:", err);
+                    this.showToast(`Error: ${err.message || "Failed to start simulation"}`, "error");
+                }
             });
         }
 
         if (btnPause) {
             btnPause.addEventListener("click", async () => {
-                await API.pauseSimulation();
-                this._updateSimControlsUI(false);
-                this.showToast("Simulation Paused");
+                try {
+                    await API.pauseSimulation();
+                    this._updateSimControlsUI(false);
+                    this.showToast("Simulation Paused");
+                    await this.refreshSimStatus();
+                } catch (err) {
+                    console.error("Failed to pause simulation:", err);
+                    this.showToast(`Error: ${err.message || "Failed to pause simulation"}`, "error");
+                }
             });
         }
 
         if (btnReset) {
             btnReset.addEventListener("click", async () => {
-                await API.resetSimulation();
-                this._updateSimControlsUI(false);
-                await this.refreshFleet();
-                await this.loadVehicleDetails(this.selectedVehicleId);
-                this.showToast("Simulation Reset to Initial Baseline");
+                try {
+                    await API.resetSimulation();
+                    this._updateSimControlsUI(false);
+                    await this.refreshSimStatus();
+                    await this.refreshFleet();
+                    await this.loadVehicleDetails(this.selectedVehicleId);
+                    this.showToast("Simulation Reset to Initial Baseline");
+                } catch (err) {
+                    console.error("Failed to reset simulation:", err);
+                    this.showToast(`Error: ${err.message || "Failed to reset simulation"}`, "error");
+                }
             });
         }
 
