@@ -54,6 +54,24 @@ class DigitalTwinManager:
                     ambient_temp_c=24.0
                 )
                 self.twins[v_id] = model
+                self.latest_ml_cache[v_id] = self._evaluate_ml_for_twin(v_id, model)
+
+    def _evaluate_ml_for_twin(self, v_id: str, twin: BatteryPhysicsModel) -> Dict[str, Any]:
+        telemetry_for_ml = {
+            "cycle_count": twin.cycle_count,
+            "internal_resistance_mohm": twin.internal_resistance_mohm,
+            "voltage": twin.pack_voltage,
+            "voltage_mean": twin.pack_voltage,
+            "voltage_max": twin.nominal_cell_voltage * twin.num_series_cells * 1.02,
+            "voltage_min": 2.7 * twin.num_series_cells,
+            "temperature": twin.temperature,
+            "temp_max": twin.temperature + (3.0 if twin.cooling_active else 0.5),
+            "temp_mean": twin.temperature,
+            "energy_wh": (twin.pack_voltage * 2.0),
+            "soh": twin.soh
+        }
+        return self.predictor.predict(telemetry_for_ml)
+
 
     def reset_fleet(self):
         """
@@ -183,6 +201,9 @@ class DigitalTwinManager:
             status = self.statuses[vehicle_id]
             history = list(self.history_buffer[vehicle_id])
             ml_eval = self.latest_ml_cache.get(vehicle_id)
+            if not ml_eval:
+                ml_eval = self._evaluate_ml_for_twin(vehicle_id, twin)
+                self.latest_ml_cache[vehicle_id] = ml_eval
 
             latest_telemetry = history[-1] if history else {
                 "soc": twin.soc,

@@ -28,6 +28,7 @@ class EVFleet3DScene {
         this.wheels = {}; // id -> Array of Wheel Meshes
 
         this.selectedVehicleId = "EV-001";
+        this.selectionRing = null;
         this.isXRayMode = false;
         this.animationFrameId = null;
 
@@ -90,9 +91,29 @@ class EVFleet3DScene {
         // 6. Environment Ground & Staging Track
         this._buildEnvironment();
 
-        // 7. Event Listeners
-        this.renderer.domElement.addEventListener("click", (e) => this._onClick(e));
-        this.renderer.domElement.addEventListener("mousemove", (e) => this._onMouseMove(e));
+        // 7. Event Listeners with Click/Drag Disambiguation
+        let pointerDownPos = { x: 0, y: 0 };
+        let isDragging = false;
+
+        this.renderer.domElement.addEventListener("pointerdown", (e) => {
+            pointerDownPos = { x: e.clientX, y: e.clientY };
+            isDragging = false;
+        });
+
+        this.renderer.domElement.addEventListener("pointermove", (e) => {
+            const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+            if (dist > 6) {
+                isDragging = true;
+            }
+            this._onMouseMove(e);
+        });
+
+        this.renderer.domElement.addEventListener("pointerup", (e) => {
+            if (!isDragging) {
+                this._onClick(e);
+            }
+        });
+
         window.addEventListener("resize", () => this._onWindowResize());
 
         // 8. Animation Loop
@@ -149,6 +170,20 @@ class EVFleet3DScene {
         track.position.y = 0.03;
         track.receiveShadow = true;
         this.scene.add(track);
+
+        // Active Vehicle Selection Highlight Ring
+        const selGeo = new THREE.RingGeometry(2.6, 3.0, 48);
+        selGeo.rotateX(-Math.PI / 2);
+        const selMat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.9
+        });
+        this.selectionRing = new THREE.Mesh(selGeo, selMat);
+        this.selectionRing.position.set(0, 0.05, 0);
+        this.selectionRing.visible = false;
+        this.scene.add(this.selectionRing);
     }
 
     /**
@@ -210,6 +245,7 @@ class EVFleet3DScene {
         const bayLineGeo = new THREE.BoxGeometry(4.5, 0.05, 7.5);
         const bayBox = new THREE.Mesh(bayLineGeo, new THREE.MeshBasicMaterial({ color: 0x1e293b, wireframe: true }));
         bayBox.position.y = 0.03;
+        bayBox.userData = { vehicleId: vId };
         vehicleGroup.add(bayBox);
 
         // 2. Charging Pedestal
@@ -218,6 +254,7 @@ class EVFleet3DScene {
         const charger = new THREE.Mesh(chargerGeo, chargerMat);
         charger.position.set(2.4, 1.1, -3.2);
         charger.castShadow = true;
+        charger.userData = { vehicleId: vId };
         vehicleGroup.add(charger);
 
         // Charger status screen light
@@ -297,6 +334,7 @@ class EVFleet3DScene {
         const batteryPack = new THREE.Mesh(battGeo, battMat);
         batteryPack.position.y = 0.4;
         batteryPack.castShadow = true;
+        batteryPack.userData = { vehicleId: vId };
         vehicleGroup.add(batteryPack);
         this.batteryPacks[vId] = batteryPack;
 
@@ -318,6 +356,7 @@ class EVFleet3DScene {
             const wheel = new THREE.Mesh(wheelGeo, wheelMat);
             wheel.position.set(wx, wy, wz);
             wheel.castShadow = true;
+            wheel.userData = { vehicleId: vId };
             vehicleGroup.add(wheel);
             carWheels.push(wheel);
         });
@@ -333,9 +372,11 @@ class EVFleet3DScene {
         });
         const halo = new THREE.Mesh(haloGeo, haloMat);
         halo.position.set(0, bodyHeight + 1.8, 0);
+        halo.userData = { vehicleId: vId };
         vehicleGroup.add(halo);
         this.halos[vId] = halo;
 
+        vehicleGroup.userData = { vehicleId: vId };
         this.scene.add(vehicleGroup);
         this.vehicles[vId] = vehicleGroup;
     }
@@ -387,19 +428,30 @@ class EVFleet3DScene {
         return this.isXRayMode;
     }
 
-    selectVehicle(vId) {
+    selectVehicle(vId, notify = false) {
+        if (!vId) return;
         this.selectedVehicleId = vId;
         const targetVehicle = this.vehicles[vId];
         if (!targetVehicle) return;
 
-        // Focus camera smoothly on selected vehicle
+        // Position and display glowing selection indicator ring
+        if (this.selectionRing) {
+            this.selectionRing.position.set(targetVehicle.position.x, 0.05, targetVehicle.position.z);
+            this.selectionRing.visible = true;
+        }
+
+        // Focus camera orbit target smoothly on selected vehicle
         if (this.controls) {
             const targetPos = targetVehicle.position;
-            // Tween or set target
             this.controls.target.set(targetPos.x, targetPos.y + 1.2, targetPos.z);
         }
 
-        if (this.onSelectCallback) {
+        // Update HUD Selected Vehicle Label
+        const hud = document.getElementById("hud-selected-id");
+        if (hud) hud.textContent = vId;
+
+        // Prevent infinite recursion: only notify caller if explicitly instructed (e.g. from 3D click)
+        if (notify && this.onSelectCallback) {
             this.onSelectCallback(vId);
         }
     }
@@ -414,8 +466,35 @@ class EVFleet3DScene {
             this.controls.target.set(0, 0, 0);
             this.camera.position.set(0, 65, 0.1);
         } else if (viewType === "focus" && this.selectedVehicleId) {
-            this.selectVehicle(this.selectedVehicleId);
+            const targetVehicle = this.vehicles[this.selectedVehicleId];
+            if (targetVehicle) {
+                const pos = targetVehicle.position;
+                this.controls.target.set(pos.x, pos.y + 1.2, pos.z);
+                this.camera.position.set(pos.x, pos.y + 4.0, pos.z + 9.0);
+            }
         }
+    }
+
+    _findHitVehicleId(intersects) {
+        for (const hit of intersects) {
+            let obj = hit.object;
+            let vId = obj.userData?.vehicleId;
+            while (!vId && obj && obj.parent) {
+                obj = obj.parent;
+                if (obj.userData?.vehicleId) {
+                    vId = obj.userData.vehicleId;
+                    break;
+                }
+                if (this.vehicles[obj.name]) {
+                    vId = obj.name;
+                    break;
+                }
+            }
+            if (vId && this.vehicles[vId]) {
+                return vId;
+            }
+        }
+        return null;
     }
 
     _onClick(event) {
@@ -426,16 +505,9 @@ class EVFleet3DScene {
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const intersects = this.raycaster.intersectObjects(this.scene.children, true);
 
-        for (const hit of intersects) {
-            let obj = hit.object;
-            // Find parent group with vehicle ID
-            while (obj && obj.parent && !this.vehicles[obj.name]) {
-                obj = obj.parent;
-            }
-            if (obj && this.vehicles[obj.name]) {
-                this.selectVehicle(obj.name);
-                break;
-            }
+        const vId = this._findHitVehicleId(intersects);
+        if (vId) {
+            this.selectVehicle(vId, true);
         }
     }
 
@@ -447,18 +519,8 @@ class EVFleet3DScene {
         this.raycaster.setFromCamera(this.mouse, this.camera);
         const intersects = this.raycaster.intersectObjects(this.scene.children, true);
 
-        let hitCar = false;
-        for (const hit of intersects) {
-            let obj = hit.object;
-            while (obj && obj.parent && !this.vehicles[obj.name]) {
-                obj = obj.parent;
-            }
-            if (obj && this.vehicles[obj.name]) {
-                hitCar = true;
-                break;
-            }
-        }
-        this.renderer.domElement.style.cursor = hitCar ? "pointer" : "default";
+        const vId = this._findHitVehicleId(intersects);
+        this.renderer.domElement.style.cursor = vId ? "pointer" : "default";
     }
 
     _onWindowResize() {
@@ -482,6 +544,12 @@ class EVFleet3DScene {
                 halo.position.y = 2.4 + Math.sin(time * 2.0) * 0.08;
             }
         });
+
+        // Pulsing and rotating active selection ring
+        if (this.selectionRing && this.selectionRing.visible) {
+            this.selectionRing.rotation.z = time * 0.8;
+            this.selectionRing.material.opacity = 0.75 + Math.sin(time * 4.0) * 0.2;
+        }
 
         if (this.controls) {
             this.controls.update();

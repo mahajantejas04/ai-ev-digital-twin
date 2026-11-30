@@ -222,7 +222,10 @@ const App = {
             this.scene3D.updateFleet(this.fleetCache);
         }
 
-        // 3. Render Fleet Table
+        // 3. Synchronize Dropdown Selectors
+        this._updateVehicleDropdowns(this.fleetCache);
+
+        // 4. Render Fleet Table
         this._renderFleetTable(this.fleetCache);
     },
 
@@ -258,16 +261,61 @@ const App = {
     },
 
     selectVehicle(vehicleId) {
+        if (!vehicleId) return;
         this.selectedVehicleId = vehicleId;
-        if (this.scene3D) {
-            this.scene3D.selectVehicle(vehicleId);
-        }
-        this._renderFleetTable(this.fleetCache);
-        this.loadVehicleDetails(vehicleId);
 
-        // Update selector dropdown
+        // 1. Update 3D Scene without re-entrant callback
+        if (this.scene3D) {
+            this.scene3D.selectVehicle(vehicleId, false);
+        }
+
+        // 2. Update HUD
+        const hud = document.getElementById("hud-selected-id");
+        if (hud) hud.textContent = vehicleId;
+
+        // 3. Update Dropdown Selectors across tabs
         const selectEl = document.getElementById("vehicle-select");
-        if (selectEl) selectEl.value = vehicleId;
+        if (selectEl && selectEl.value !== vehicleId) selectEl.value = vehicleId;
+        const sceneSelectEl = document.getElementById("scene-vehicle-select");
+        if (sceneSelectEl && sceneSelectEl.value !== vehicleId) sceneSelectEl.value = vehicleId;
+
+        // 4. Update Fleet Table Selection
+        this._renderFleetTable(this.fleetCache);
+
+        // 5. Load Details into Inspector
+        this.loadVehicleDetails(vehicleId);
+    },
+
+    selectVehicleAndInspect(vehicleId) {
+        this.selectVehicle(vehicleId);
+        const inspTabBtn = document.querySelector('.nav-tab-btn[data-tab="tab-inspector"]');
+        if (inspTabBtn) inspTabBtn.click();
+    },
+
+    _updateVehicleDropdowns(fleet) {
+        if (!fleet || fleet.length === 0) return;
+
+        const dropdownIds = ["vehicle-select", "scene-vehicle-select"];
+        dropdownIds.forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+
+            // Populate options if list changed or empty
+            if (el.options.length !== fleet.length) {
+                el.innerHTML = fleet.map(v =>
+                    `<option value="${v.id}">${v.id} &ndash; ${v.name} (${v.model_type})</option>`
+                ).join("");
+            }
+
+            el.value = this.selectedVehicleId;
+
+            if (!el.dataset.listenerAttached) {
+                el.dataset.listenerAttached = "true";
+                el.addEventListener("change", (e) => {
+                    this.selectVehicle(e.target.value);
+                });
+            }
+        });
     },
 
     async loadVehicleDetails(vehicleId, isManualSwitch = true) {
@@ -369,7 +417,9 @@ const App = {
                 <div class="alert-item-card ${isDanger ? "danger" : "warning"}">
                     <div class="alert-content-group">
                         <div class="alert-top-row">
-                            <span class="alert-vehicle-tag">${a.vehicle_id}</span>
+                            <span class="alert-vehicle-tag" style="cursor: pointer;" onclick="App.selectVehicleAndInspect('${a.vehicle_id}')" title="Click to inspect ${a.vehicle_id} in Digital Twin">
+                                ${a.vehicle_id} &rarr;
+                            </span>
                             <span class="kpi-badge ${badgeClass}">${a.risk_level} &bull; Urgency: ${a.urgency}</span>
                             <span style="font-size: 0.75rem; color: var(--text-muted); margin-left: auto;">Logged: ${dateStr}</span>
                         </div>
@@ -405,7 +455,7 @@ const App = {
             const report = await API.getMLMetrics();
             this.mlReportCache = report;
 
-            // Render Benchmark Table
+            // ── A. Main Benchmark Table (Ridge, RF, GBDT) ──────────────────
             const tbody = document.getElementById("ml-metrics-table-body");
             if (tbody && report.models) {
                 const ridge = report.models.baseline_ridge?.metrics || {};
@@ -415,7 +465,7 @@ const App = {
                 tbody.innerHTML = `
                     <tr>
                         <td><strong>Gradient Boosting Regressor</strong></td>
-                        <td>0.07 learning rate, 120 estimators, depth 4</td>
+                        <td>lr=0.07, 120 estimators, depth 3, subsample 0.8</td>
                         <td><strong>${gb.test_mae?.toFixed(3)}%</strong></td>
                         <td><strong>${gb.test_rmse?.toFixed(3)}%</strong></td>
                         <td><strong>${gb.test_r2?.toFixed(4)}</strong></td>
@@ -423,7 +473,7 @@ const App = {
                     </tr>
                     <tr>
                         <td><strong>Random Forest Regressor</strong></td>
-                        <td>100 trees, max depth 10, min split 4</td>
+                        <td>100 trees, max depth 15, min split 4</td>
                         <td>${rf.test_mae?.toFixed(3)}%</td>
                         <td>${rf.test_rmse?.toFixed(3)}%</td>
                         <td>${rf.test_r2?.toFixed(4)}</td>
@@ -431,7 +481,7 @@ const App = {
                     </tr>
                     <tr>
                         <td><strong>Linear Ridge Regression (Baseline)</strong></td>
-                        <td>L2 regularization, alpha 1.0, StandardScaler</td>
+                        <td>L2 regularization, alpha=1.0, StandardScaler</td>
                         <td>${ridge.test_mae?.toFixed(3)}%</td>
                         <td>${ridge.test_rmse?.toFixed(3)}%</td>
                         <td>${ridge.test_r2?.toFixed(4)}</td>
@@ -440,32 +490,82 @@ const App = {
                 `;
             }
 
-            // Classification & Confusion Matrix
-            if (report.models && report.models.degradation_classifier) {
+            // ── B. Classification Metrics (Random Forest Classifier) ──────
+            if (report.models?.degradation_classifier) {
                 const cls = report.models.degradation_classifier.metrics;
-                document.getElementById("cls-accuracy").textContent = `${(cls.accuracy * 100).toFixed(1)}%`;
-                document.getElementById("cls-f1").textContent = cls.f1_macro.toFixed(4);
-                document.getElementById("cls-precision").textContent = cls.precision_macro.toFixed(4);
-                document.getElementById("cls-recall").textContent = cls.recall_macro.toFixed(4);
+                const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                setEl("cls-accuracy", `${(cls.accuracy * 100).toFixed(1)}%`);
+                setEl("cls-f1", cls.f1_macro.toFixed(4));
+                setEl("cls-precision", cls.precision_macro.toFixed(4));
+                setEl("cls-recall", cls.recall_macro.toFixed(4));
+                setEl("cls-rf-acc", `${(cls.accuracy * 100).toFixed(1)}%`);
+                setEl("cls-rf-f1", cls.f1_macro.toFixed(4));
 
                 const cm = cls.confusion_matrix;
                 if (cm) {
                     const cmContainer = document.getElementById("confusion-matrix-grid");
                     if (cmContainer) {
                         const labels = ["Pred: Healthy", "Pred: Warning", "Pred: Maint"];
-                        cmContainer.innerHTML = cm.flatMap((row, rIdx) => {
-                            return row.map((val, cIdx) => `
+                        cmContainer.innerHTML = cm.flatMap((row, rIdx) =>
+                            row.map((val, cIdx) => `
                                 <div class="cm-cell">
-                                    <span class="cm-label">Act: ${report.models.degradation_classifier.metrics.class_names[rIdx]} &rarr; ${labels[cIdx]}</span>
+                                    <span class="cm-label">Act: ${cls.class_names[rIdx]} → ${labels[cIdx]}</span>
                                     <span class="cm-val">${val}</span>
                                 </div>
-                            `);
-                        }).join("");
+                            `)
+                        ).join("");
                     }
                 }
             }
 
-            // Render Charts
+            // ── C. Advanced Techniques Panel ──────────────────────────────
+            const adv = report.advanced_techniques || {};
+            const setElSafe = (id, val) => { const el = document.getElementById(id); if (el && val != null) el.textContent = val; };
+
+            // CV score
+            const cvGB = adv.cross_validation?.gradient_boosting;
+            setElSafe("adv-cv-score", cvGB ? `${cvGB.mean_r2} ± ${cvGB.std_r2}` : "--");
+
+            // PCA variance
+            setElSafe("adv-pca-variance", adv.pca_analysis ? `${adv.pca_analysis.top2_components_variance_pct}%` : "--");
+
+            // K-Means silhouette
+            setElSafe("adv-kmeans-score", adv.kmeans_clustering?.silhouette_score ?? "--");
+
+            // Hyperparameter tuning best params
+            if (adv.hyperparameter_tuning?.best_params) {
+                const p = adv.hyperparameter_tuning.best_params;
+                setElSafe("adv-hp-params", `lr=${p.learning_rate} | n=${p.n_estimators} | d=${p.max_depth} | sub=${p.subsample}`);
+            }
+
+            // SelectKBest features
+            const kbFeats = adv.feature_selection_kbest?.selected_features;
+            setElSafe("adv-feat-selected", kbFeats ? kbFeats.join(", ") : "--");
+
+            // DBSCAN clusters
+            setElSafe("adv-dbscan-clusters", adv.dbscan_clustering?.n_clusters_found ?? "--");
+
+            // RFE features
+            const rfeFeats = adv.feature_selection_rfe?.selected_features;
+            setElSafe("adv-rfe-features", rfeFeats ? rfeFeats.join(", ") : "--");
+
+            // ── E. Dataset Stats ──────────────────────────────────────────
+            setElSafe("stat-total-cycles", report.total_records ?? "--");
+
+            // ── F. Classifier Ensemble Voting (last test sample) ──────────
+            // Populate from live /api/ml/predict if available, else show static metrics
+            const ensembleVoteEl = document.getElementById("vote-ensemble");
+            const rfVoteEl  = document.getElementById("vote-rf");
+            const lrVoteEl  = document.getElementById("vote-lr");
+            const nbVoteEl  = document.getElementById("vote-nb");
+            const svmVoteEl = document.getElementById("vote-svm");
+            if (rfVoteEl)  rfVoteEl.textContent  = "RF→Loaded";
+            if (lrVoteEl)  lrVoteEl.textContent  = "LR→Loaded";
+            if (nbVoteEl)  nbVoteEl.textContent  = "NB→Loaded";
+            if (svmVoteEl) svmVoteEl.textContent = "SVM→Loaded";
+            if (ensembleVoteEl) ensembleVoteEl.textContent = "Awaiting Live Data";
+
+            // ── G. Render Charts ──────────────────────────────────────────
             if (window.ChartManager) {
                 ChartManager.renderMLBenchmarks(report);
             }

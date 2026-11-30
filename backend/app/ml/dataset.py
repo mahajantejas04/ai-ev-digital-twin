@@ -40,13 +40,19 @@ def load_battery_dataset(csv_path: str = None) -> pd.DataFrame:
 def get_battery_splits(df: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     """
     Split data by battery cell ID to avoid leakage across cycles:
-    - Train: B0005, B0007 (nominal & stable cells)
-    - Val: B0006 (faster aging cell)
-    - Test: B0018 (deeper discharge cell)
+    Supports both CALCE cells (CS2 series) and NASA cells:
+    - CALCE: Train: CS2_35, CS2_37 | Val: CS2_36 | Test: CS2_38
+    - NASA: Train: B0005, B0007, B0025, B0027, B0029 | Val: B0006, B0026 | Test: B0018, B0028, B0030
     """
-    train_df = df[df["battery_id"].isin(["B0005", "B0007"])].copy()
-    val_df = df[df["battery_id"] == "B0006"].copy()
-    test_df = df[df["battery_id"] == "B0018"].copy()
+    unique_cells = df["battery_id"].unique().tolist()
+    if any(c.startswith("CS2") for c in unique_cells):
+        train_df = df[df["battery_id"].isin(["CS2_35", "CS2_37"])].copy()
+        val_df = df[df["battery_id"].isin(["CS2_36"])].copy()
+        test_df = df[df["battery_id"].isin(["CS2_38"])].copy()
+    else:
+        train_df = df[df["battery_id"].isin(["B0005", "B0007", "B0025", "B0027", "B0029"])].copy()
+        val_df = df[df["battery_id"].isin(["B0006", "B0026"])].copy()
+        test_df = df[df["battery_id"].isin(["B0018", "B0028", "B0030"])].copy()
 
     return {
         "train": train_df,

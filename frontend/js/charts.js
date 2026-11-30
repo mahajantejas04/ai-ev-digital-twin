@@ -142,7 +142,7 @@ const ChartManager = {
                     labels: cycles,
                     datasets: [
                         {
-                            label: "NASA Reference Actual SOH (%)",
+                            label: "Experimental Ground Truth SOH (%)",
                             data: actual,
                             borderColor: "#0f172a",
                             borderWidth: 2.5,
@@ -151,7 +151,7 @@ const ChartManager = {
                             pointRadius: 1
                         },
                         {
-                            label: "Gradient Boosting SOH (%)",
+                            label: "Gradient Boosting SOH (%) [Primary]",
                             data: predGB,
                             borderColor: "#16a34a",
                             borderWidth: 2,
@@ -179,7 +179,7 @@ const ChartManager = {
                 options: {
                     ...this.defaultOptions,
                     scales: {
-                        x: { ...this.defaultOptions.scales.x, title: { display: true, text: "NASA Cell B0018 Cycle Index" } },
+                        x: { ...this.defaultOptions.scales.x, title: { display: true, text: "Test Cell Cycle Index" } },
                         y: { ...this.defaultOptions.scales.y, title: { display: true, text: "State of Health (SOH %)" } }
                     }
                 }

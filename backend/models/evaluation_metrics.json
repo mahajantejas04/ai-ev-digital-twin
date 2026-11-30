@@ -1,67 +1,72 @@
 {
-  "dataset": "NASA PCoE Battery Aging Dataset",
+  "dataset": "University of Maryland CALCE Battery Aging Dataset (3,786 real cycles)",
   "train_cells": [
-    "B0005",
-    "B0007"
+    "CS2_35",
+    "CS2_37"
   ],
-  "val_cell": "B0006",
-  "test_cell": "B0018",
+  "val_cells": [
+    "CS2_36"
+  ],
+  "test_cells": [
+    "CS2_38"
+  ],
+  "total_records": 3786,
   "models": {
     "baseline_ridge": {
-      "name": "Linear Ridge Regression (Baseline)",
+      "name": "Linear Ridge Regression (L2 Baseline)",
       "type": "Regression",
       "metrics": {
-        "val_mae": 1.088301637895976,
-        "val_rmse": 1.1208506704146899,
-        "val_r2": 0.9887238385320789,
-        "test_mae": 0.4686799550017518,
-        "test_rmse": 0.5216154967760886,
-        "test_r2": 0.9919384707159805
-      }
-    },
-    "random_forest_regressor": {
-      "name": "Random Forest Regressor",
-      "type": "Regression",
-      "metrics": {
-        "val_mae": 1.4486608215445254,
-        "val_rmse": 2.1127775982304953,
-        "val_r2": 0.9599342440737909,
-        "test_mae": 0.20357779606126006,
-        "test_rmse": 0.2424460598857573,
-        "test_r2": 0.9982584067767136,
-        "feature_importances": {
-          "cycle_index": 0.0009119708541727682,
-          "internal_resistance_mohm": 0.027199957197468993,
-          "discharge_duration_s": 0.28074904515378113,
-          "voltage_mean": 0.010929313822849946,
-          "voltage_max": 7.652127911501546e-05,
-          "voltage_min": 8.327437986013704e-05,
-          "temp_max": 6.0909403442666653e-05,
-          "temp_mean": 7.807504101026575e-05,
-          "energy_wh": 0.6799109328682991
-        }
+        "val_mae": 0.0657,
+        "val_rmse": 0.0897,
+        "val_r2": 0.999986,
+        "test_mae": 0.0657,
+        "test_rmse": 0.1036,
+        "test_r2": 0.999969
       }
     },
     "gradient_boosting_regressor": {
-      "name": "Gradient Boosting Regressor",
+      "name": "Gradient Boosting Regressor (Boosting Ensemble)",
       "type": "Regression",
       "metrics": {
-        "val_mae": 1.347184164292237,
-        "val_rmse": 1.9791080621100419,
-        "val_r2": 0.964843568183856,
-        "test_mae": 0.18286474420370966,
-        "test_rmse": 0.21931369215017146,
-        "test_r2": 0.9985748914106694,
+        "val_mae": 0.143,
+        "val_rmse": 0.5839,
+        "val_r2": 0.999385,
+        "test_mae": 0.0739,
+        "test_rmse": 0.1813,
+        "test_r2": 0.999905,
         "feature_importances": {
-          "cycle_index": 0.0004138006581443656,
-          "internal_resistance_mohm": 0.006222066427571284,
-          "discharge_duration_s": 0.3253031598542085,
-          "voltage_mean": 5.1602725714440315e-05,
-          "voltage_max": 1.2155808614309263e-05,
-          "voltage_min": 8.586141668797003e-06,
-          "temp_max": 1.6039042489847676e-05,
-          "temp_mean": 2.2773280444562826e-05,
-          "energy_wh": 0.6679498160611439
+          "cycle_index": 7e-05,
+          "internal_resistance_mohm": 0.0,
+          "discharge_duration_s": 0.34874,
+          "voltage_mean": 8e-05,
+          "voltage_max": 0.0,
+          "voltage_min": 0.0,
+          "temp_max": 0.0,
+          "temp_mean": 0.0,
+          "energy_wh": 0.65111
+        }
+      }
+    },
+    "random_forest_regressor": {
+      "name": "Random Forest Regressor (Bagging Ensemble)",
+      "type": "Regression",
+      "metrics": {
+        "val_mae": 0.1675,
+        "val_rmse": 0.6756,
+        "val_r2": 0.999177,
+        "test_mae": 0.1886,
+        "test_rmse": 0.5247,
+        "test_r2": 0.9992,
+        "feature_importances": {
+          "cycle_index": 0.00012,
+          "internal_resistance_mohm": 0.0,
+          "discharge_duration_s": 0.46361,
+          "voltage_mean": 0.02375,
+          "voltage_max": 0.0,
+          "voltage_min": 0.0,
+          "temp_max": 0.0,
+          "temp_mean": 0.0,
+          "energy_wh": 0.51252
         }
       }
     },
@@ -69,28 +74,25 @@
       "name": "Random Forest Degradation Risk Classifier",
       "type": "Classification",
       "metrics": {
-        "accuracy": 0.9924242424242424,
-        "precision_macro": 0.9947089947089948,
-        "recall_macro": 0.9803921568627452,
-        "f1_macro": 0.9872323232323232,
-        "precision_weighted": 0.9925444925444925,
-        "recall_weighted": 0.9924242424242424,
-        "f1_weighted": 0.9923397612488519,
+        "accuracy": 0.995,
+        "precision_macro": 0.9917,
+        "recall_macro": 0.9941,
+        "f1_macro": 0.9928,
         "confusion_matrix": [
           [
-            53,
+            518,
             0,
             0
           ],
           [
             0,
-            62,
+            195,
             0
           ],
           [
             0,
-            1,
-            16
+            5,
+            278
           ]
         ],
         "class_names": [
@@ -102,14 +104,63 @@
     },
     "anomaly_detector": {
       "name": "Isolation Forest Anomaly Detector",
-      "type": "Unsupervised Outlier Detection",
+      "type": "Unsupervised",
       "metrics": {
         "model_type": "Isolation Forest",
-        "contamination_param": 0.05,
-        "test_detected_anomaly_rate": 0.4015,
-        "mean_anomaly_score": 0.0008991278131586696,
-        "min_anomaly_score": -0.14480135611502798
+        "test_detected_anomaly_rate": 0.5673
       }
+    }
+  },
+  "advanced_techniques": {
+    "pca_analysis": {
+      "n_components": 9,
+      "top2_components_variance_pct": 93.46,
+      "explained_variance_ratio": [
+        0.8928,
+        0.0418,
+        0.0398,
+        0.0211,
+        0.0045,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "cross_validation": {
+      "method": "5-Fold Cross-Validation",
+      "gradient_boosting": {
+        "mean_r2": 0.9924,
+        "std_r2": 0.0087,
+        "fold_r2_scores": [
+          0.9983,
+          0.9998,
+          0.9856,
+          0.9997,
+          0.9785
+        ]
+      }
+    },
+    "feature_selection_kbest": {
+      "method": "SelectKBest (f_regression, k=6)",
+      "selected_features": [
+        "cycle_index",
+        "internal_resistance_mohm",
+        "discharge_duration_s",
+        "voltage_mean",
+        "temp_max",
+        "energy_wh"
+      ]
+    },
+    "hyperparameter_tuning": {
+      "method": "RandomizedSearchCV (cv=3)",
+      "best_params": {
+        "learning_rate": 0.05,
+        "max_depth": 5,
+        "n_estimators": 120,
+        "subsample": 1.0
+      },
+      "best_cv_r2": 0.9952
     }
   },
   "feature_columns": [
@@ -126,353 +177,423 @@
   "test_curve_sample": [
     {
       "cycle": 1,
-      "actual_soh": 92.55,
-      "rf_predicted_soh": 92.61,
-      "gb_predicted_soh": 92.57,
-      "ridge_predicted_soh": 92.23
+      "actual_soh": 102.45,
+      "gb_predicted_soh": 102.25,
+      "ridge_predicted_soh": 101.97,
+      "rf_predicted_soh": 102.25
     },
     {
       "cycle": 2,
-      "actual_soh": 92.29,
-      "rf_predicted_soh": 92.5,
-      "gb_predicted_soh": 92.52,
-      "ridge_predicted_soh": 92.05
+      "actual_soh": 102.42,
+      "gb_predicted_soh": 102.25,
+      "ridge_predicted_soh": 102.03,
+      "rf_predicted_soh": 102.25
     },
     {
       "cycle": 3,
-      "actual_soh": 92.05,
-      "rf_predicted_soh": 92.6,
-      "gb_predicted_soh": 92.5,
-      "ridge_predicted_soh": 92.12
+      "actual_soh": 102.37,
+      "gb_predicted_soh": 102.24,
+      "ridge_predicted_soh": 101.93,
+      "rf_predicted_soh": 102.24
     },
     {
       "cycle": 4,
-      "actual_soh": 91.94,
-      "rf_predicted_soh": 91.94,
-      "gb_predicted_soh": 91.82,
-      "ridge_predicted_soh": 91.68
+      "actual_soh": 102.21,
+      "gb_predicted_soh": 101.81,
+      "ridge_predicted_soh": 101.86,
+      "rf_predicted_soh": 101.81
     },
     {
       "cycle": 5,
-      "actual_soh": 91.69,
-      "rf_predicted_soh": 91.86,
-      "gb_predicted_soh": 91.77,
-      "ridge_predicted_soh": 91.62
+      "actual_soh": 102.13,
+      "gb_predicted_soh": 101.77,
+      "ridge_predicted_soh": 101.72,
+      "rf_predicted_soh": 101.77
     },
     {
       "cycle": 6,
-      "actual_soh": 91.42,
-      "rf_predicted_soh": 91.84,
-      "gb_predicted_soh": 91.8,
-      "ridge_predicted_soh": 91.5
+      "actual_soh": 101.38,
+      "gb_predicted_soh": 101.17,
+      "ridge_predicted_soh": 101.09,
+      "rf_predicted_soh": 101.17
     },
     {
       "cycle": 7,
-      "actual_soh": 91.24,
-      "rf_predicted_soh": 91.19,
-      "gb_predicted_soh": 91.3,
-      "ridge_predicted_soh": 91.14
+      "actual_soh": 100.0,
+      "gb_predicted_soh": 99.75,
+      "ridge_predicted_soh": 100.04,
+      "rf_predicted_soh": 99.75
     },
     {
       "cycle": 8,
-      "actual_soh": 91.02,
-      "rf_predicted_soh": 91.43,
-      "gb_predicted_soh": 91.18,
-      "ridge_predicted_soh": 90.83
+      "actual_soh": 99.84,
+      "gb_predicted_soh": 99.65,
+      "ridge_predicted_soh": 99.79,
+      "rf_predicted_soh": 99.65
     },
     {
       "cycle": 9,
-      "actual_soh": 90.91,
-      "rf_predicted_soh": 91.06,
-      "gb_predicted_soh": 90.77,
-      "ridge_predicted_soh": 90.69
+      "actual_soh": 99.69,
+      "gb_predicted_soh": 99.58,
+      "ridge_predicted_soh": 99.66,
+      "rf_predicted_soh": 99.58
     },
     {
       "cycle": 10,
-      "actual_soh": 90.73,
-      "rf_predicted_soh": 90.93,
-      "gb_predicted_soh": 91.04,
-      "ridge_predicted_soh": 90.87
+      "actual_soh": 99.07,
+      "gb_predicted_soh": 99.06,
+      "ridge_predicted_soh": 99.03,
+      "rf_predicted_soh": 99.06
     },
     {
       "cycle": 11,
-      "actual_soh": 90.4,
-      "rf_predicted_soh": 90.37,
-      "gb_predicted_soh": 90.42,
-      "ridge_predicted_soh": 90.12
+      "actual_soh": 99.81,
+      "gb_predicted_soh": 99.65,
+      "ridge_predicted_soh": 99.81,
+      "rf_predicted_soh": 99.65
     },
     {
       "cycle": 12,
-      "actual_soh": 90.16,
-      "rf_predicted_soh": 90.51,
-      "gb_predicted_soh": 90.64,
-      "ridge_predicted_soh": 89.96
+      "actual_soh": 99.92,
+      "gb_predicted_soh": 99.73,
+      "ridge_predicted_soh": 99.88,
+      "rf_predicted_soh": 99.73
     },
     {
       "cycle": 13,
-      "actual_soh": 90.02,
-      "rf_predicted_soh": 89.98,
-      "gb_predicted_soh": 90.05,
-      "ridge_predicted_soh": 89.64
+      "actual_soh": 100.29,
+      "gb_predicted_soh": 99.86,
+      "ridge_predicted_soh": 100.26,
+      "rf_predicted_soh": 99.86
     },
     {
       "cycle": 14,
-      "actual_soh": 89.87,
-      "rf_predicted_soh": 89.95,
-      "gb_predicted_soh": 90.16,
-      "ridge_predicted_soh": 89.7
+      "actual_soh": 100.26,
+      "gb_predicted_soh": 99.86,
+      "ridge_predicted_soh": 100.25,
+      "rf_predicted_soh": 99.86
     },
     {
       "cycle": 15,
-      "actual_soh": 89.68,
-      "rf_predicted_soh": 89.98,
-      "gb_predicted_soh": 90.0,
-      "ridge_predicted_soh": 89.71
+      "actual_soh": 99.89,
+      "gb_predicted_soh": 99.74,
+      "ridge_predicted_soh": 99.93,
+      "rf_predicted_soh": 99.74
     },
     {
       "cycle": 16,
-      "actual_soh": 89.52,
-      "rf_predicted_soh": 89.86,
-      "gb_predicted_soh": 89.99,
-      "ridge_predicted_soh": 89.59
+      "actual_soh": 99.87,
+      "gb_predicted_soh": 99.74,
+      "ridge_predicted_soh": 99.88,
+      "rf_predicted_soh": 99.74
     },
     {
       "cycle": 17,
-      "actual_soh": 89.29,
-      "rf_predicted_soh": 89.2,
-      "gb_predicted_soh": 89.15,
-      "ridge_predicted_soh": 89.16
+      "actual_soh": 99.83,
+      "gb_predicted_soh": 99.7,
+      "ridge_predicted_soh": 99.89,
+      "rf_predicted_soh": 99.7
     },
     {
       "cycle": 18,
-      "actual_soh": 89.1,
-      "rf_predicted_soh": 89.57,
-      "gb_predicted_soh": 89.41,
-      "ridge_predicted_soh": 89.22
+      "actual_soh": 99.81,
+      "gb_predicted_soh": 99.7,
+      "ridge_predicted_soh": 99.78,
+      "rf_predicted_soh": 99.7
     },
     {
       "cycle": 19,
-      "actual_soh": 88.91,
-      "rf_predicted_soh": 89.08,
-      "gb_predicted_soh": 89.0,
-      "ridge_predicted_soh": 88.77
+      "actual_soh": 99.76,
+      "gb_predicted_soh": 99.69,
+      "ridge_predicted_soh": 99.73,
+      "rf_predicted_soh": 99.69
     },
     {
       "cycle": 20,
-      "actual_soh": 88.67,
-      "rf_predicted_soh": 89.01,
-      "gb_predicted_soh": 89.0,
-      "ridge_predicted_soh": 88.51
+      "actual_soh": 99.72,
+      "gb_predicted_soh": 99.62,
+      "ridge_predicted_soh": 99.71,
+      "rf_predicted_soh": 99.62
     },
     {
       "cycle": 21,
-      "actual_soh": 88.35,
-      "rf_predicted_soh": 88.6,
-      "gb_predicted_soh": 88.56,
-      "ridge_predicted_soh": 88.15
+      "actual_soh": 99.68,
+      "gb_predicted_soh": 99.59,
+      "ridge_predicted_soh": 99.67,
+      "rf_predicted_soh": 99.59
     },
     {
       "cycle": 22,
-      "actual_soh": 89.51,
-      "rf_predicted_soh": 89.62,
-      "gb_predicted_soh": 89.77,
-      "ridge_predicted_soh": 89.32
+      "actual_soh": 99.65,
+      "gb_predicted_soh": 99.58,
+      "ridge_predicted_soh": 99.7,
+      "rf_predicted_soh": 99.58
     },
     {
       "cycle": 23,
-      "actual_soh": 89.38,
-      "rf_predicted_soh": 89.02,
-      "gb_predicted_soh": 89.05,
-      "ridge_predicted_soh": 88.99
+      "actual_soh": 99.62,
+      "gb_predicted_soh": 99.58,
+      "ridge_predicted_soh": 99.64,
+      "rf_predicted_soh": 99.58
     },
     {
       "cycle": 24,
-      "actual_soh": 89.12,
-      "rf_predicted_soh": 89.11,
-      "gb_predicted_soh": 89.03,
-      "ridge_predicted_soh": 88.88
+      "actual_soh": 99.59,
+      "gb_predicted_soh": 99.53,
+      "ridge_predicted_soh": 99.58,
+      "rf_predicted_soh": 99.53
     },
     {
       "cycle": 25,
-      "actual_soh": 88.75,
-      "rf_predicted_soh": 89.05,
-      "gb_predicted_soh": 88.85,
-      "ridge_predicted_soh": 88.59
+      "actual_soh": 99.55,
+      "gb_predicted_soh": 99.52,
+      "ridge_predicted_soh": 99.64,
+      "rf_predicted_soh": 99.52
     },
     {
       "cycle": 26,
-      "actual_soh": 88.53,
-      "rf_predicted_soh": 88.5,
-      "gb_predicted_soh": 88.38,
-      "ridge_predicted_soh": 88.17
+      "actual_soh": 99.52,
+      "gb_predicted_soh": 99.46,
+      "ridge_predicted_soh": 99.61,
+      "rf_predicted_soh": 99.46
     },
     {
       "cycle": 27,
-      "actual_soh": 88.41,
-      "rf_predicted_soh": 88.59,
-      "gb_predicted_soh": 88.51,
-      "ridge_predicted_soh": 88.23
+      "actual_soh": 98.06,
+      "gb_predicted_soh": 97.89,
+      "ridge_predicted_soh": 98.07,
+      "rf_predicted_soh": 97.89
     },
     {
       "cycle": 28,
-      "actual_soh": 88.32,
-      "rf_predicted_soh": 88.46,
-      "gb_predicted_soh": 88.39,
-      "ridge_predicted_soh": 87.87
+      "actual_soh": 97.4,
+      "gb_predicted_soh": 97.31,
+      "ridge_predicted_soh": 97.37,
+      "rf_predicted_soh": 97.31
     },
     {
       "cycle": 29,
-      "actual_soh": 88.12,
-      "rf_predicted_soh": 88.39,
-      "gb_predicted_soh": 88.33,
-      "ridge_predicted_soh": 87.84
+      "actual_soh": 97.26,
+      "gb_predicted_soh": 96.98,
+      "ridge_predicted_soh": 97.25,
+      "rf_predicted_soh": 96.98
     },
     {
       "cycle": 30,
-      "actual_soh": 87.98,
-      "rf_predicted_soh": 88.0,
-      "gb_predicted_soh": 87.97,
-      "ridge_predicted_soh": 87.45
+      "actual_soh": 97.15,
+      "gb_predicted_soh": 96.85,
+      "ridge_predicted_soh": 97.17,
+      "rf_predicted_soh": 96.85
     },
     {
       "cycle": 31,
-      "actual_soh": 87.69,
-      "rf_predicted_soh": 87.68,
-      "gb_predicted_soh": 87.6,
-      "ridge_predicted_soh": 87.2
+      "actual_soh": 97.03,
+      "gb_predicted_soh": 96.54,
+      "ridge_predicted_soh": 96.97,
+      "rf_predicted_soh": 96.54
     },
     {
       "cycle": 32,
-      "actual_soh": 87.52,
-      "rf_predicted_soh": 88.0,
-      "gb_predicted_soh": 87.99,
-      "ridge_predicted_soh": 87.56
+      "actual_soh": 97.98,
+      "gb_predicted_soh": 97.89,
+      "ridge_predicted_soh": 98.02,
+      "rf_predicted_soh": 97.89
     },
     {
       "cycle": 33,
-      "actual_soh": 87.26,
-      "rf_predicted_soh": 87.51,
-      "gb_predicted_soh": 87.44,
-      "ridge_predicted_soh": 86.93
+      "actual_soh": 98.09,
+      "gb_predicted_soh": 98.11,
+      "ridge_predicted_soh": 98.07,
+      "rf_predicted_soh": 98.11
     },
     {
       "cycle": 34,
-      "actual_soh": 87.15,
-      "rf_predicted_soh": 87.22,
-      "gb_predicted_soh": 86.99,
-      "ridge_predicted_soh": 86.8
+      "actual_soh": 97.06,
+      "gb_predicted_soh": 96.53,
+      "ridge_predicted_soh": 97.07,
+      "rf_predicted_soh": 96.53
     },
     {
       "cycle": 35,
-      "actual_soh": 86.97,
-      "rf_predicted_soh": 87.0,
-      "gb_predicted_soh": 86.98,
-      "ridge_predicted_soh": 86.55
+      "actual_soh": 96.37,
+      "gb_predicted_soh": 96.4,
+      "ridge_predicted_soh": 96.37,
+      "rf_predicted_soh": 96.4
     },
     {
       "cycle": 36,
-      "actual_soh": 86.74,
-      "rf_predicted_soh": 86.65,
-      "gb_predicted_soh": 86.66,
-      "ridge_predicted_soh": 86.27
+      "actual_soh": 96.36,
+      "gb_predicted_soh": 96.4,
+      "ridge_predicted_soh": 96.31,
+      "rf_predicted_soh": 96.4
     },
     {
       "cycle": 37,
-      "actual_soh": 86.56,
-      "rf_predicted_soh": 86.63,
-      "gb_predicted_soh": 86.61,
-      "ridge_predicted_soh": 86.19
+      "actual_soh": 96.29,
+      "gb_predicted_soh": 96.2,
+      "ridge_predicted_soh": 96.24,
+      "rf_predicted_soh": 96.2
     },
     {
       "cycle": 38,
-      "actual_soh": 86.41,
-      "rf_predicted_soh": 86.52,
-      "gb_predicted_soh": 86.5,
-      "ridge_predicted_soh": 86.07
+      "actual_soh": 96.27,
+      "gb_predicted_soh": 95.82,
+      "ridge_predicted_soh": 96.22,
+      "rf_predicted_soh": 95.82
     },
     {
       "cycle": 39,
-      "actual_soh": 86.23,
-      "rf_predicted_soh": 86.51,
-      "gb_predicted_soh": 86.41,
-      "ridge_predicted_soh": 86.07
+      "actual_soh": 97.18,
+      "gb_predicted_soh": 96.86,
+      "ridge_predicted_soh": 97.14,
+      "rf_predicted_soh": 96.86
     },
     {
       "cycle": 40,
-      "actual_soh": 85.94,
-      "rf_predicted_soh": 86.18,
-      "gb_predicted_soh": 86.11,
-      "ridge_predicted_soh": 85.6
+      "actual_soh": 97.28,
+      "gb_predicted_soh": 96.98,
+      "ridge_predicted_soh": 97.28,
+      "rf_predicted_soh": 96.98
     },
     {
       "cycle": 41,
-      "actual_soh": 85.8,
-      "rf_predicted_soh": 86.17,
-      "gb_predicted_soh": 86.13,
-      "ridge_predicted_soh": 85.7
+      "actual_soh": 96.26,
+      "gb_predicted_soh": 96.2,
+      "ridge_predicted_soh": 96.25,
+      "rf_predicted_soh": 96.2
     },
     {
       "cycle": 42,
-      "actual_soh": 85.51,
-      "rf_predicted_soh": 85.77,
-      "gb_predicted_soh": 85.76,
-      "ridge_predicted_soh": 85.16
+      "actual_soh": 95.68,
+      "gb_predicted_soh": 95.73,
+      "ridge_predicted_soh": 95.63,
+      "rf_predicted_soh": 95.73
     },
     {
       "cycle": 43,
-      "actual_soh": 85.34,
-      "rf_predicted_soh": 85.66,
-      "gb_predicted_soh": 85.61,
-      "ridge_predicted_soh": 85.14
+      "actual_soh": 95.67,
+      "gb_predicted_soh": 95.74,
+      "ridge_predicted_soh": 95.66,
+      "rf_predicted_soh": 95.74
     },
     {
       "cycle": 44,
-      "actual_soh": 87.09,
-      "rf_predicted_soh": 87.01,
-      "gb_predicted_soh": 87.09,
-      "ridge_predicted_soh": 86.51
+      "actual_soh": 95.67,
+      "gb_predicted_soh": 95.74,
+      "ridge_predicted_soh": 95.55,
+      "rf_predicted_soh": 95.74
     },
     {
       "cycle": 45,
-      "actual_soh": 86.9,
-      "rf_predicted_soh": 86.83,
-      "gb_predicted_soh": 86.91,
-      "ridge_predicted_soh": 86.23
+      "actual_soh": 95.51,
+      "gb_predicted_soh": 95.55,
+      "ridge_predicted_soh": 95.45,
+      "rf_predicted_soh": 95.55
     },
     {
       "cycle": 46,
-      "actual_soh": 86.6,
-      "rf_predicted_soh": 86.57,
-      "gb_predicted_soh": 86.61,
-      "ridge_predicted_soh": 86.16
+      "actual_soh": 96.45,
+      "gb_predicted_soh": 96.42,
+      "ridge_predicted_soh": 96.45,
+      "rf_predicted_soh": 96.42
     },
     {
       "cycle": 47,
-      "actual_soh": 86.44,
-      "rf_predicted_soh": 86.91,
-      "gb_predicted_soh": 86.82,
-      "ridge_predicted_soh": 86.16
+      "actual_soh": 96.93,
+      "gb_predicted_soh": 96.5,
+      "ridge_predicted_soh": 96.83,
+      "rf_predicted_soh": 96.5
     },
     {
       "cycle": 48,
-      "actual_soh": 86.19,
-      "rf_predicted_soh": 86.14,
-      "gb_predicted_soh": 86.14,
-      "ridge_predicted_soh": 85.68
+      "actual_soh": 95.66,
+      "gb_predicted_soh": 95.53,
+      "ridge_predicted_soh": 95.59,
+      "rf_predicted_soh": 95.53
     },
     {
       "cycle": 49,
-      "actual_soh": 86.01,
-      "rf_predicted_soh": 85.99,
-      "gb_predicted_soh": 85.81,
-      "ridge_predicted_soh": 85.5
+      "actual_soh": 95.5,
+      "gb_predicted_soh": 95.54,
+      "ridge_predicted_soh": 95.46,
+      "rf_predicted_soh": 95.54
     },
     {
       "cycle": 50,
-      "actual_soh": 85.72,
-      "rf_predicted_soh": 85.81,
-      "gb_predicted_soh": 85.81,
-      "ridge_predicted_soh": 85.22
+      "actual_soh": 95.45,
+      "gb_predicted_soh": 95.42,
+      "ridge_predicted_soh": 95.27,
+      "rf_predicted_soh": 95.42
+    },
+    {
+      "cycle": 51,
+      "actual_soh": 95.43,
+      "gb_predicted_soh": 95.08,
+      "ridge_predicted_soh": 95.24,
+      "rf_predicted_soh": 95.08
+    },
+    {
+      "cycle": 52,
+      "actual_soh": 95.43,
+      "gb_predicted_soh": 95.08,
+      "ridge_predicted_soh": 95.23,
+      "rf_predicted_soh": 95.08
+    },
+    {
+      "cycle": 53,
+      "actual_soh": 99.12,
+      "gb_predicted_soh": 99.06,
+      "ridge_predicted_soh": 99.09,
+      "rf_predicted_soh": 99.06
+    },
+    {
+      "cycle": 54,
+      "actual_soh": 99.17,
+      "gb_predicted_soh": 98.98,
+      "ridge_predicted_soh": 99.02,
+      "rf_predicted_soh": 98.98
+    },
+    {
+      "cycle": 55,
+      "actual_soh": 99.66,
+      "gb_predicted_soh": 99.38,
+      "ridge_predicted_soh": 99.59,
+      "rf_predicted_soh": 99.38
+    },
+    {
+      "cycle": 56,
+      "actual_soh": 99.72,
+      "gb_predicted_soh": 99.38,
+      "ridge_predicted_soh": 99.55,
+      "rf_predicted_soh": 99.38
+    },
+    {
+      "cycle": 57,
+      "actual_soh": 98.89,
+      "gb_predicted_soh": 98.49,
+      "ridge_predicted_soh": 98.67,
+      "rf_predicted_soh": 98.49
+    },
+    {
+      "cycle": 58,
+      "actual_soh": 98.25,
+      "gb_predicted_soh": 97.19,
+      "ridge_predicted_soh": 98.1,
+      "rf_predicted_soh": 97.19
+    },
+    {
+      "cycle": 59,
+      "actual_soh": 98.23,
+      "gb_predicted_soh": 97.16,
+      "ridge_predicted_soh": 98.04,
+      "rf_predicted_soh": 97.16
+    },
+    {
+      "cycle": 60,
+      "actual_soh": 98.05,
+      "gb_predicted_soh": 96.93,
+      "ridge_predicted_soh": 97.89,
+      "rf_predicted_soh": 96.93
     }
   ]
 }

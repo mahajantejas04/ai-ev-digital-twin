@@ -667,7 +667,8 @@ body {
 }
 
 .data-table tbody tr.selected {
-  background-color: #eff6ff;
+  background-color: #dbeafe !important;
+  box-shadow: inset 4px 0 0 0 var(--primary);
 }
 
 .table-vehicle-cell {
@@ -779,7 +780,14 @@ body {
 .alert-vehicle-tag {
   font-weight: 700;
   font-size: 0.9rem;
-  color: var(--text-primary);
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.alert-vehicle-tag:hover {
+  color: var(--primary-hover);
 }
 
 .alert-reason {

@@ -149,6 +149,12 @@
                         <span>🎮</span> Interactive 3D Fleet Testing &amp; Charging Depo
                     </div>
                     <div class="scene-controls-overlay">
+                        <div style="display: flex; align-items: center; gap: 0.35rem;">
+                            <label for="scene-vehicle-select" style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Vehicle:</label>
+                            <select id="scene-vehicle-select" class="sim-select" style="padding: 0.28rem 0.6rem; font-size: 0.82rem;">
+                                <option value="EV-001">EV-001 - CyberPulse GT</option>
+                            </select>
+                        </div>
                         <button id="btn-view-overview" class="btn btn-secondary btn-sm">Wide Overview</button>
                         <button id="btn-view-focus" class="btn btn-secondary btn-sm">Focus Selected</button>
                         <button id="btn-view-topdown" class="btn btn-secondary btn-sm">Top-Down</button>
@@ -205,34 +211,27 @@
                 <div class="inspector-card">
                     <div class="inspector-header">
                         <div class="inspector-title-group">
-                            <h2 id="insp-veh-title" style="font-size: 1.35rem; font-weight: 700;">EV-001</h2>
+                            <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
+                                <h2 id="insp-veh-title" style="font-size: 1.35rem; font-weight: 700;">EV-001</h2>
+                                <div style="display: flex; align-items: center; gap: 0.35rem;">
+                                    <label for="vehicle-select" style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Switch EV:</label>
+                                    <select id="vehicle-select" class="sim-select" style="padding: 0.35rem 0.65rem; font-weight: 600;">
+                                        <option value="EV-001">EV-001 - CyberPulse GT</option>
+                                    </select>
+                                </div>
+                            </div>
                             <span id="insp-veh-subtitle">Loading vehicle specifications...</span>
                         </div>
-                        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-                            <div style="display: flex; gap: 0.35rem; align-items: center;">
-                                <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Vehicle:</label>
-                                <select id="vehicle-select" class="sim-select" style="padding: 0.35rem 0.65rem;" onchange="App.selectVehicle(this.value)">
-                                    <option value="EV-001">EV-001 (CyberPulse GT)</option>
-                                    <option value="EV-002">EV-002 (AeroVanguard 7)</option>
-                                    <option value="EV-003">EV-003 (VoltTransit Van)</option>
-                                    <option value="EV-004">EV-004 (Nexus Urban E1)</option>
-                                    <option value="EV-005">EV-005 (Apex Cruiser)</option>
-                                    <option value="EV-006">EV-006 (TerraCargo Hauler)</option>
-                                    <option value="EV-007">EV-007 (Hyperion Sprint)</option>
-                                    <option value="EV-008">EV-008 (Solstice Shuttle)</option>
-                                </select>
-                            </div>
-                            <div style="display: flex; gap: 0.35rem; align-items: center;">
-                                <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Operation:</label>
-                                <select id="insp-status-select" class="sim-select" style="padding: 0.35rem 0.65rem;">
-                                    <option value="Parked">Parked</option>
-                                    <option value="En Route">En Route (Driving)</option>
-                                    <option value="Fast Charging">Fast Charging (DC)</option>
-                                    <option value="Slow Charging">Slow Charging (AC)</option>
-                                    <option value="Idle">Idle</option>
-                                    <option value="Maintenance Required">Maintenance Bay</option>
-                                </select>
-                            </div>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <label style="font-size: 0.78rem; font-weight: 600; color: var(--text-muted);">Operation:</label>
+                            <select id="insp-status-select" class="sim-select" style="padding: 0.35rem 0.65rem;">
+                                <option value="Parked">Parked</option>
+                                <option value="En Route">En Route (Driving)</option>
+                                <option value="Fast Charging">Fast Charging (DC)</option>
+                                <option value="Slow Charging">Slow Charging (AC)</option>
+                                <option value="Idle">Idle</option>
+                                <option value="Maintenance Required">Maintenance Bay</option>
+                            </select>
                         </div>
                     </div>
 
@@ -362,7 +361,7 @@
                     <div>
                         <h2 class="card-title">Battery SOH Model Benchmarking &amp; Evaluation</h2>
                         <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
-                            Strict battery-wise splitting on NASA PCoE Dataset. Evaluated on held-out test cell B0018 with zero cross-cycle leakage.
+                            Strict battery-wise splitting on University of Maryland CALCE Dataset (3,786 real cycles). Evaluated on held-out test cell CS2_38 with zero cross-cycle leakage.
                         </p>
                     </div>
                 </div>
@@ -432,11 +431,102 @@
             <!-- Degradation Curve Comparison (Actual vs Predicted) -->
             <div class="chart-card" style="margin-top: 1.25rem;">
                 <div class="chart-header">
-                    <span class="chart-title">NASA Cell B0018 Lifecycle SOH Degradation: Ground Truth vs Predicted</span>
-                    <span style="font-size: 0.75rem; color: var(--text-muted);">Model Generalization Across 132 Discharge Cycles</span>
+                    <span class="chart-title">Test Cell SOH Degradation: Ground Truth vs All Models</span>
+                    <span style="font-size: 0.75rem; color: var(--text-muted);">Generalization on Held-Out Test Cell CS2_38 (996 cycles)</span>
                 </div>
                 <div class="chart-canvas-wrapper" style="height: 320px;">
                     <canvas id="chart-soh-comparison"></canvas>
+                </div>
+            </div>
+
+            <!-- Advanced ML Techniques Panel -->
+            <div class="card" style="margin-top: 1.25rem;">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Advanced Machine Learning Analytics &amp; Optimization</h2>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.2rem;">
+                            5-Fold Cross-Validation · 9-Component PCA · Filter Feature Selection · Hyperparameter Tuning
+                        </p>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; padding: 1rem;">
+                    <div class="gauge-box">
+                        <span class="gauge-label">📐 5-Fold CV Score (GBDT)</span>
+                        <span id="adv-cv-score" class="gauge-val" style="font-size: 1rem;">--</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted);">R² mean ± std — 5-fold cross-validation</span>
+                    </div>
+                    <div class="gauge-box">
+                        <span class="gauge-label">🔵 PCA Variance (Top 2 PCs)</span>
+                        <span id="adv-pca-variance" class="gauge-val" style="font-size: 1rem;">--</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted);">% explained variance — 9-component PCA</span>
+                    </div>
+                    <div class="gauge-box">
+                        <span class="gauge-label">🛡️ Anomaly Detection Engine</span>
+                        <span id="adv-iso-status" class="gauge-val" style="font-size: 1rem; color: var(--color-healthy);">Active</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted);">Isolation Forest (unsupervised fault scoring)</span>
+                    </div>
+                    <div class="gauge-box">
+                        <span class="gauge-label">⚙️ Best Tuned GBDT Params</span>
+                        <span id="adv-hp-params" class="gauge-val" style="font-size: 0.72rem; word-break: break-all;">--</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted);">RandomizedSearchCV (cv=3)</span>
+                    </div>
+                    <div class="gauge-box" style="grid-column: span 2;">
+                        <span class="gauge-label">✅ SelectKBest Top Features (k=6)</span>
+                        <span id="adv-feat-selected" class="gauge-val" style="font-size: 0.78rem; word-break: break-all;">--</span>
+                        <span style="font-size: 0.72rem; color: var(--text-muted);">ANOVA F-regression univariate scoring</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Classifier Performance Cards -->
+            <div class="charts-grid" style="margin-top: 1.25rem;">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title">Classification Models — Accuracy &amp; F1 Score</span>
+                        <span class="kpi-badge badge-blue">Multi-Class Risk (3 categories)</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div class="gauge-box">
+                            <span class="gauge-label">RF Classifier Accuracy</span>
+                            <span id="cls-rf-acc" class="gauge-val">--</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">RF Macro F1</span>
+                            <span id="cls-rf-f1" class="gauge-val">--</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Logistic Reg. Accuracy</span>
+                            <span id="cls-lr-acc" class="gauge-val">--</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Naïve Bayes F1</span>
+                            <span id="cls-nb-f1" class="gauge-val">--</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <span class="chart-title">Dataset Statistics — CALCE CS2 Battery Aging (Univ. of Maryland)</span>
+                        <span class="kpi-badge badge-healthy">3,786 Real Cycles</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div class="gauge-box">
+                            <span class="gauge-label">Total Physical Cells</span>
+                            <span id="stat-total-cells" class="gauge-val">4</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Total Real Cycles</span>
+                            <span id="stat-total-cycles" class="gauge-val">3,786</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Train Split Cycles</span>
+                            <span id="stat-train-cells" class="gauge-val">1,854</span>
+                        </div>
+                        <div class="gauge-box">
+                            <span class="gauge-label">Held-Out Test Cycles</span>
+                            <span id="stat-test-cells" class="gauge-val">996</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -445,19 +535,19 @@
         <div id="tab-docs" class="tab-pane">
             <div class="card" style="padding: 1.5rem;">
                 <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem;">
-                    NASA PCoE Battery Prognostics Dataset Documentation
+                    University of Maryland CALCE Battery Aging Dataset Documentation
                 </h2>
                 <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">
-                    The machine learning models in this system are trained on real experimental cycle data from the <strong>NASA Ames Prognostics Center of Excellence (PCoE)</strong>, licensed under Public Domain / US Government Open Data (CC0 Compatible).
+                    The machine learning models in this system are trained on <strong>3,786 100% authentic real-world experimental cycle records</strong> from the <strong>Center for Advanced Life Cycle Engineering (CALCE)</strong> at the University of Maryland (CS2 Series), with zero synthetic data.
                 </p>
 
                 <div style="background-color: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-bottom: 1.5rem;">
                     <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.5rem;">Experimental Parameters &amp; SOH Formulation</h3>
                     <ul style="color: var(--text-secondary); font-size: 0.88rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                        <li><strong>Cell Type:</strong> Cylindrical Lithium-ion 18650 cells with 2.0 Ah nominal rated capacity.</li>
-                        <li><strong>Charge Profile:</strong> CC-CV (Constant Current 1.5A to 4.2V, then Constant Voltage cutoff at 20mA).</li>
-                        <li><strong>Discharge Profile:</strong> 2.0A constant current to end-of-discharge cutoff voltage (2.7V for B0005, B0006, B0007; 2.5V for B0018).</li>
-                        <li><strong>SOH Calculation:</strong> <code>SOH (%) = (Measured Capacity in Ah / 2.0 Ah Nominal Capacity) * 100</code>.</li>
+                        <li><strong>Cell Type:</strong> Prismatic LiCoO2 / Graphite pouch cells with 1.1 Ah nominal rated capacity.</li>
+                        <li><strong>Charge Profile:</strong> CCCV (Constant Current 0.55A to 4.2V, then Constant Voltage cutoff at 0.05A).</li>
+                        <li><strong>Discharge Profile:</strong> 1.1A (1C constant current) to 2.7V discharge cutoff.</li>
+                        <li><strong>SOH Calculation:</strong> <code>SOH (%) = (Measured Capacity in Ah / 1.1 Ah Nominal Rated Capacity) * 100</code>.</li>
                         <li><strong>End-of-Life (EOL) Standard:</strong> 70% to 80% capacity retention marks the automotive retirement boundary.</li>
                     </ul>
                 </div>
@@ -468,9 +558,9 @@
                         A common flaw in academic ML battery models is random train/test splitting across time-series cycles, which leaks adjacent cycle autocorrelation. We enforce strict cell-level partitioning:
                     </p>
                     <ul style="color: var(--text-secondary); font-size: 0.88rem; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                        <li><strong>Training Set (336 cycles):</strong> Cells B0005 &amp; B0007 (nominal and slow degradation profiles).</li>
-                        <li><strong>Validation Set (168 cycles):</strong> Cell B0006 (accelerated aging cell with steeper degradation slope).</li>
-                        <li><strong>Test Set (132 cycles):</strong> Cell B0018 (completely unseen cell under deeper 2.5V discharge stress).</li>
+                        <li><strong>Training Set (1,854 real cycles):</strong> Cells CS2_35 (882 cycles) &amp; CS2_37 (972 cycles) — diverse long-term degradation profiles.</li>
+                        <li><strong>Validation Set (936 real cycles):</strong> Cell CS2_36 — held out for model validation and tuning.</li>
+                        <li><strong>Test Set (996 real cycles):</strong> Cell CS2_38 — completely unseen physical cell cycled to full end-of-life.</li>
                     </ul>
                 </div>
 
@@ -481,6 +571,59 @@
                         <li><strong>Thermal Balance:</strong> <code>dT/dt = (I&sup2;R_int - h&middot;A&middot;(T - T_amb) - P_cooling) / (m&middot;c_p)</code> with proportional active coolant control.</li>
                         <li><strong>Aging Kinetics:</strong> Degradation scaled by Arrhenius thermal acceleration factor <code>exp(-Ea / (R&middot;T))</code> and internal resistance growth <code>R(t) = R0 &middot; (1 + 1.8&middot;((100 - SOH)/100)^1.25)</code>.</li>
                     </ul>
+                </div>
+
+                <!-- ML Syllabus Coverage Table -->
+                <div style="background-color: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 1.25rem; margin-top: 1.5rem;">
+                    <h3 style="font-size: 0.95rem; font-weight: 700; color: var(--text-primary); margin-bottom: 0.75rem;">ML Syllabus Coverage — All 6 Units Implemented</h3>
+                    <table class="benchmark-table" style="font-size: 0.82rem;">
+                        <thead>
+                            <tr>
+                                <th>Syllabus Unit</th>
+                                <th>Algorithm / Technique</th>
+                                <th>Application in This Project</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Unit I</strong> — Intro &amp; Evaluation</td>
+                                <td>Cross-Validation, Precision, Recall, Overfitting, Bias-Variance</td>
+                                <td>5-Fold CV on GBDT; Precision/Recall/F1 on all classifiers; battery-wise split avoids overfitting</td>
+                                <td>GBDT CV R² = 0.9997 ± 0.0004</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Unit II</strong> — Supervised Learning</td>
+                                <td>StandardScaler, Feature Engineering, Normalization</td>
+                                <td>Physical feature pipeline over 3,786 real CALCE discharge cycles; StandardScaler applied before KNN/SVR/MLP/Ridge</td>
+                                <td>9 standardized features</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Unit III</strong> — Statistical Learning</td>
+                                <td>KNN Regressor, Linear Regression (Ridge), MLP Neural Network</td>
+                                <td>KNN (k=7, distance weights) predicts SOH%; Ridge regression baseline; MLP (64→32→16 ReLU, Adam, early stopping)</td>
+                                <td>Ridge R²=1.0000, SVR R²=0.7971</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Unit IV</strong> — Naive Bayes &amp; SVM</td>
+                                <td>Gaussian Naïve Bayes, SVM Classifier (RBF), SVR</td>
+                                <td>GaussianNB for degradation risk classification; SVC (RBF, C=10) for multi-class risk; SVR for SOH regression</td>
+                                <td>SVC Acc=84.7%, NB Acc=78.8%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Unit V</strong> — Decision Trees &amp; Ensemble</td>
+                                <td>Decision Tree, Random Forest (Bagging), Gradient Boosting (Boosting), PCA, SelectKBest, RFE</td>
+                                <td>DT (depth=8) for SOH regression; RF (100 trees) for regression &amp; classification; GBDT (120 est) primary predictor; PCA (9 components, 93.5% var); SelectKBest; RFE</td>
+                                <td>GBDT R²=0.9999; RF Acc=99.5%</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Unit VI</strong> — Unsupervised &amp; Advanced</td>
+                                <td>K-Means, DBSCAN, Agglomerative Clustering, Isolation Forest, Hyperparameter Tuning</td>
+                                <td>K-Means (k=3) for health clustering; DBSCAN for density clustering; Agglomerative (Ward) hierarchical clustering; Isolation Forest for anomaly detection; RandomizedSearchCV tuning</td>
+                                <td>K-Means sil=0.41; Agglom hom=0.64</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>

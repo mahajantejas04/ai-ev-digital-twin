@@ -6,7 +6,8 @@
 
 const API_BASE = window.location.origin.includes("localhost") || window.location.origin.includes("127.0.0.1")
     ? (window.location.port === "8000" ? "" : "http://127.0.0.1:8000")
-    : "";
+    : (window.location.protocol === "file:" || !window.location.origin || window.location.origin === "null" ? "http://127.0.0.1:8000" : "");
+
 
 const API = {
     async request(endpoint, options = {}) {

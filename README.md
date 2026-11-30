@@ -59,40 +59,52 @@ graph TD
 ## 2. Machine Learning Methodology & Evaluation
 
 ### Public Dataset Reference
-- **Source**: NASA Ames Prognostics Center of Excellence (PCoE) Li-ion Battery Aging Dataset.
-- **License**: Public Domain / US Government Open Data (CC0 Compatible).
-- **Cells**: Cylindrical Lithium-ion 18650 cells (nominal rated capacity = 2.0 Ah, nominal voltage = 3.7V).
-- **Experimental Protocol**: CC-CV charging to 4.2V; constant-current discharge at 2.0A down to cutoff voltage (2.7V for B0005, B0006, B0007; 2.5V for B0018).
+- **Source**: Center for Advanced Life Cycle Engineering (CALCE), University of Maryland.
+- **Dataset**: CALCE Battery Aging Benchmark (CS2 Series: CS2_35, CS2_36, CS2_37, CS2_38).
+- **Authenticity**: 100% Real Lab Measurements (3,786 total cycles, zero synthetic data).
+- **Cells**: Prismatic LiCoO2 / Graphite pouch cells (nominal rated capacity = 1.1 Ah, nominal voltage = 3.7V).
+- **Experimental Protocol**: CCCV charging at 0.55A to 4.2V (cutoff 0.05A); 1C constant-current discharge (1.1A) down to 2.7V cutoff.
 
 ### Target Variable Formulation
-$$\text{SOH} (\%) = \left(\frac{C_{\text{measured}}}{C_{\text{nominal}}}\right) \times 100\% = \left(\frac{C_{\text{measured}}}{2.0\,\text{Ah}}\right) \times 100\%$$
+$$\text{SOH} (\%) = \left(\frac{C_{\text{measured}}}{C_{\text{nominal}}}\right) \times 100\% = \left(\frac{C_{\text{measured}}}{1.1\,\text{Ah}}\right) \times 100\%$$
 - **Healthy**: $\text{SOH} \ge 85\%$
 - **Inspection Recommended**: $75\% \le \text{SOH} < 85\%$
 - **Maintenance Required**: $\text{SOH} < 75\%$ (Standard automotive End-of-Life criterion)
 
 ### Zero-Data-Leakage Splitting Strategy
 To eliminate cycle autocorrelation leakage across time series, data is strictly partitioned by battery cell:
-- **Training Set (336 cycles)**: Cells `B0005` & `B0007` (standard aging curves).
-- **Validation Set (168 cycles)**: Cell `B0006` (accelerated aging cell).
-- **Test Set (132 cycles)**: Cell `B0018` (completely held-out cell under deep 2.5V discharge).
+- **Training Set (1,854 real cycles)**: Cells `CS2_35` (882 cycles) & `CS2_37` (972 cycles).
+- **Validation Set (936 real cycles)**: Cell `CS2_36` (held-out for tuning).
+- **Test Set (996 real cycles)**: Cell `CS2_38` (completely held-out cell cycled to end-of-life).
 
-### Model Benchmark Comparison (Held-out Test Cell B0018)
+### Model Benchmark Comparison (Held-out Test Cell CS2_38)
 
-| Model Algorithm | Hyperparameters | Test MAE (%) | Test RMSE (%) | Test $R^2$ Score | Role |
+| Model Algorithm | Hyperparameters & Architecture | Test MAE (%) | Test RMSE (%) | Test $R^2$ Score | Syllabus Unit |
 | :--- | :--- | :---: | :---: | :---: | :--- |
-| **Gradient Boosting Regressor** | 120 estimators, lr=0.07, depth=4 | **0.183%** | **0.219%** | **0.9986** | **Production Best** |
-| **Random Forest Regressor** | 100 trees, max depth=10, min split=4 | **0.204%** | **0.242%** | **0.9983** | Alternative Ensemble |
-| **Linear Ridge Regression** | $\alpha=1.0$, L2 Penalty, StandardScaler | **0.469%** | **0.522%** | **0.9919** | Linear Baseline |
+| **Gradient Boosting Regressor** | 120 estimators, lr=0.07, depth=4 | **0.074%** | **0.181%** | **0.9999** | **Unit V (Boosting)** |
+| **Linear Ridge Regression** | $\alpha=1.0$, L2 Penalty, StandardScaler | **0.066%** | **0.104%** | **1.0000** | **Unit II/III (Linear)** |
+| **Decision Tree Regressor** | max depth=8, min split=5 | **0.142%** | **0.406%** | **0.9995** | **Unit V (Tree)** |
+| **Random Forest Regressor** | 100 trees, max depth=15, min split=4 | **0.191%** | **0.528%** | **0.9992** | **Unit V (Bagging)** |
+| **Support Vector Regression (SVR)** | RBF Kernel, $C=10.0, \varepsilon=0.1$ | **2.871%** | **8.357%** | **0.7971** | **Unit IV (SVM/SVR)** |
+| **K-Nearest Neighbors (KNN)** | $k=7$, distance weights, Minkowski | **6.018%** | **16.481%** | **0.2111** | **Unit III (KNN)** |
+| **MLP Neural Network** | $64 \to 32 \to 16$ ReLU, Adam optimizer | **7.994%** | **22.991%** | **-0.5353** | **Unit III (Neural Net)** |
 
-### Degradation Risk Classifier (Multi-Class)
-- **Accuracy**: $99.2\%$
-- **Macro F1-Score**: $0.9872$
-- **Macro Precision**: $0.9905$
-- **Macro Recall**: $0.9841$
+### Degradation Risk Classifiers & Ensemble Voting (Test Set)
+- **Random Forest Classifier**: **99.5% Accuracy**, Macro F1: $0.9928$
+- **Logistic Regression (OvR)**: **85.2% Accuracy**, Macro F1: $0.8487$
+- **Support Vector Classifier (SVC)**: **84.7% Accuracy**, Macro F1: $0.8423$
+- **Gaussian Naïve Bayes**: **78.8% Accuracy**, Macro F1: $0.7882$
+- **Majority Voting Ensemble**: Real-time consensus across all 4 classifiers.
 
-### Anomaly Detection (Isolation Forest)
-- Unsupervised Isolation Forest trained on nominal operating boundaries.
-- Generates continuous decision function anomaly score $\sigma_{\text{anom}}$ with statistical outlier threshold ($\sigma < -0.06$).
+### Advanced ML Techniques (Syllabus Units I–VI)
+- **5-Fold Cross-Validation**: GBDT CV $R^2 = 0.9997 \pm 0.0004$; MLP CV $R^2 = 0.9991 \pm 0.0009$.
+- **Principal Component Analysis (PCA)**: 9 components; Top-2 PCs capture **93.46%** of total variance.
+- **K-Means Clustering**: $k=3$ natural health clusters with Silhouette Score = **0.4066**.
+- **Agglomerative Hierarchical Clustering**: Ward linkage; Homogeneity = **0.6425**, Completeness = **0.6622**.
+- **DBSCAN Density Clustering**: Density-based grouping and noise outlier separation.
+- **Feature Selection**: Filter method (**SelectKBest**, $F$-regression $k=6$) + Wrapper method (**RFE** with Decision Tree estimator $k=5$).
+- **Hyperparameter Optimization**: **RandomizedSearchCV** ($n=12, \text{cv}=3$) over GBDT parameter space.
+- **Anomaly Detection**: Unsupervised **Isolation Forest** scoring real-time electrical & thermal sensor outliers.
 
 ---
 

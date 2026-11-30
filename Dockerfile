@@ -23,6 +23,7 @@ RUN python backend/scripts/prepare_data.py && python backend/scripts/train_model
 # Expose port (default 8000 or Render $PORT)
 EXPOSE 8000
 ENV PORT=8000
+ENV PYTHONPATH=/app/backend
 
 # Start FastAPI server
-CMD uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT}
+CMD uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port ${PORT}

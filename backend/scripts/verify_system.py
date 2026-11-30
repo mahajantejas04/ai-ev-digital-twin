@@ -1,90 +1,142 @@
 """
-System Verification Diagnostic Script
+End-to-End System Verification Script
+=====================================
+Validates all layers of the AI-Powered EV Digital Twin Platform:
+1. Backend REST API Endpoints & Health Check
+2. Digital Twin Physics & Simulation State
+3. Machine Learning Model Artifacts & Evaluation Benchmarks
+4. SQLite Database Persistence (Vehicles, Telemetry, Maintenance Alerts)
+5. Real-Time Telemetry & Partitioned ML Predictions
 """
 
-import urllib.request
+import sys
+import os
 import json
-import time
+import urllib.request
+import urllib.error
 
-def post(url, data):
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(data).encode("utf-8"),
-        headers={"Content-Type": "application/json"}
-    )
-    with urllib.request.urlopen(req) as response:
-        return json.loads(response.read().decode("utf-8"))
+API_BASE = "http://127.0.0.1:8000"
 
-def get(url):
-    with urllib.request.urlopen(url) as response:
-        return json.loads(response.read().decode("utf-8"))
+def log_check(name, passed, details=""):
+    symbol = "[PASS]" if passed else "[FAIL]"
+    print(f"{symbol} [{name}]: {details}")
+    return passed
 
-def main():
-    print("=" * 60)
-    print("DIAGNOSTIC TEST: AI-Powered EV Digital Twin Platform")
-    print("=" * 60)
+def check_endpoint(path, expected_status=200):
+    url = f"{API_BASE}{path}"
+    try:
+        req = urllib.request.Request(url)
+        with urllib.request.urlopen(req, timeout=5) as response:
+            status = response.getcode()
+            body = response.read().decode("utf-8")
+            data = json.loads(body) if "application/json" in response.headers.get("Content-Type", "") else body
+            return status == expected_status, data
+    except Exception as e:
+        return False, str(e)
 
-    # 1. Health
-    health = get("http://127.0.0.1:8000/health")
-    print(f"[OK] Health check: {health['status']} (Service: {health['service']})")
+def run_verification():
+    print("=" * 70)
+    print("  AI-POWERED EV DIGITAL TWIN - END-TO-END VERIFICATION")
+    print("=" * 70)
+    all_passed = True
 
-    # 2. Fleet Overview
-    fleet = get("http://127.0.0.1:8000/api/fleet")
-    print(f"[OK] Fleet Overview:")
-    print(f"     Total EVs: {fleet['total_vehicles']}")
-    print(f"     Healthy: {fleet['healthy_count']}")
-    print(f"     Inspection Recommended: {fleet['warning_count']}")
-    print(f"     Maintenance Required: {fleet['maintenance_count']}")
-    print(f"     Fleet Avg SOH: {fleet['average_soh']}%")
+    # 1. Server Health
+    passed, data = check_endpoint("/health")
+    all_passed &= log_check("Health Check (/health)", passed, f"Status: {data.get('status', 'unknown') if isinstance(data, dict) else data}")
 
-    # 3. Vehicle Digital Twin State
-    ev1 = get("http://127.0.0.1:8000/api/vehicles/EV-001")
-    p = ev1["physical_state"]
-    ml = ev1["ml_evaluation"]
-    print(f"[OK] EV-001 Digital Twin:")
-    print(f"     Physical Telemetry: SOC={p['soc']}%, SOH={p['soh']}%, V={p['voltage']}V, T={p['temperature']}°C")
-    print(f"     ML Inferences: SOH Forecast={ml['ml_soh_prediction']['primary_soh']}%, Category={ml['degradation_assessment']['category']}")
+    # 2. Frontend HTML Delivery
+    passed, data = check_endpoint("/")
+    is_html = isinstance(data, str) and "<!DOCTYPE html>" in data
+    all_passed &= log_check("Frontend Serving (/)", passed and is_html, f"Loaded {len(data) if isinstance(data, str) else 0} bytes of HTML5")
 
-    # 4. Simulation Engine Step & Scenario Injection
-    print(f"[OK] Testing Scenario Injection:")
-    res_scen = post("http://127.0.0.1:8000/api/simulation/scenario", {"scenario": "THERMAL_ANOMALY"})
-    print(f"     Injected scenario: {res_scen['active_scenario']}")
+    # 3. Fleet API & Digital Twin State
+    passed, data = check_endpoint("/api/fleet")
+    fleet_ok = passed and isinstance(data, dict) and data.get("total_vehicles") == 8
+    details = f"8/8 vehicles active, Fleet Mean SOH: {data.get('average_soh')}%" if fleet_ok else str(data)
+    all_passed &= log_check("Fleet Overview (/api/fleet)", fleet_ok, details)
 
-    # Advance simulation
-    for _ in range(5):
-        post("http://127.0.0.1:8000/api/simulation/step", {"dt_seconds": 2.0})
+    # 4. Individual Vehicle Digital Twin
+    passed, data = check_endpoint("/api/vehicles/EV-001")
+    twin_ok = passed and isinstance(data, dict) and "physical_state" in data and "ml_evaluation" in data
+    if twin_ok:
+        phys = data["physical_state"]
+        ml = data["ml_evaluation"]
+        details = (f"EV-001 SOC={phys.get('soc')}%, Voltage={phys.get('voltage')}V, "
+                   f"ML Predicted SOH={ml['ml_soh_prediction']['primary_soh']}%, "
+                   f"Risk={ml['degradation_assessment']['category']}")
+    else:
+        details = str(data)
+    all_passed &= log_check("Vehicle Digital Twin (/api/vehicles/EV-001)", twin_ok, details)
 
-    ev2 = get("http://127.0.0.1:8000/api/vehicles/EV-002")
-    p2 = ev2["physical_state"]
-    print(f"     EV-002 Thermal State: Temp={p2['temperature']}°C, Cooling Active={p2['cooling_active']}")
+    # 5. Simulation Control State
+    passed, data = check_endpoint("/api/simulation/status")
+    sim_ok = passed and isinstance(data, dict) and "is_running" in data
+    details = f"Running: {data.get('is_running')}, Scenario: {data.get('active_scenario')}, Elapsed: {data.get('simulated_time_formatted')}" if sim_ok else str(data)
+    all_passed &= log_check("Simulation Engine (/api/simulation/status)", sim_ok, details)
 
-    # Reset back to NORMAL
-    post("http://127.0.0.1:8000/api/simulation/scenario", {"scenario": "NORMAL"})
+    # 6. Predictive Maintenance Alerts
+    passed, data = check_endpoint("/api/maintenance/alerts")
+    alerts_ok = passed and isinstance(data, list)
+    details = f"Found {len(data)} maintenance alerts logged" if alerts_ok else str(data)
+    all_passed &= log_check("Maintenance Alerts (/api/maintenance/alerts)", alerts_ok, details)
 
-    # 5. On-Demand ML Inference
-    print(f"[OK] Testing On-Demand ML Inference Endpoint:")
-    pred_res = post("http://127.0.0.1:8000/api/ml/predict", {
-        "cycle_count": 130,
-        "internal_resistance_mohm": 125.0,
-        "voltage": 3.45,
-        "temperature": 40.0
-    })
-    ml_pred = pred_res["ml_soh_prediction"]
-    deg = pred_res["degradation_assessment"]
-    rec = pred_res["maintenance_recommendation"]
-    print(f"     Predicted SOH: {ml_pred['primary_soh']}% (GBDT={ml_pred['gradient_boosting_soh']}%, RF={ml_pred['random_forest_soh']}%)")
-    print(f"     Degradation Risk Category: {deg['category']} (Confidence: {deg['confidence']})")
-    print(f"     Recommended Maintenance Action: {rec['recommended_action']}")
+    # 7. Machine Learning Model Benchmark Report
+    passed, data = check_endpoint("/api/ml/metrics")
+    ml_ok = passed and isinstance(data, dict) and "models" in data
+    if ml_ok:
+        gb = data["models"]["gradient_boosting_regressor"]["metrics"]
+        rf = data["models"]["random_forest_regressor"]["metrics"]
+        ridge = data["models"]["baseline_ridge"]["metrics"]
+        cls = data["models"]["degradation_classifier"]["metrics"]
+        details = (f"GBDT R^2={gb.get('test_r2'):.4f} (MAE {gb.get('test_mae'):.3f}%), "
+                   f"RF R^2={rf.get('test_r2'):.4f}, "
+                   f"Ridge R^2={ridge.get('test_r2'):.4f}, "
+                   f"Classifier F1={cls.get('f1_macro'):.4f}")
+    else:
+        details = str(data)
+    all_passed &= log_check("ML Model Benchmarks (/api/ml/metrics)", ml_ok, details)
 
-    # 6. Maintenance Alerts
-    alerts = get("http://127.0.0.1:8000/api/maintenance/alerts")
-    print(f"[OK] Predictive Maintenance Tickets: {len(alerts)} logged in system")
-    for a in alerts[:2]:
-        print(f"     - [{a['risk_level']}] {a['vehicle_id']}: {a['alert_reason'][:60]}...")
+    # 8. On-Demand ML Inference
+    try:
+        url = f"{API_BASE}/api/ml/predict"
+        payload = json.dumps({
+            "cycle_count": 50,
+            "internal_resistance_mohm": 75.0,
+            "voltage": 3.7,
+            "temperature": 29.0
+        }).encode("utf-8")
+        req = urllib.request.Request(url, data=payload, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=5) as res:
+            pred_data = json.loads(res.read().decode("utf-8"))
+            pred_ok = "ml_soh_prediction" in pred_data and "degradation_assessment" in pred_data
+            details = f"Predicted SOH: {pred_data['ml_soh_prediction']['primary_soh']}%, Category: {pred_data['degradation_assessment']['category']}"
+            all_passed &= log_check("On-Demand ML Inference (/api/ml/predict)", pred_ok, details)
+    except Exception as e:
+        all_passed &= log_check("On-Demand ML Inference (/api/ml/predict)", False, str(e))
 
-    print("=" * 60)
-    print("ALL API & SIMULATION SUBSYSTEMS OPERATIONAL")
-    print("=" * 60)
+    # 9. Verify File Artifacts on Disk
+    base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    models_dir = os.path.join(base_dir, "models")
+    expected_files = [
+        "scaler.joblib",
+        "baseline_ridge.joblib",
+        "random_forest_regressor.joblib",
+        "gradient_boosting_regressor.joblib",
+        "degradation_classifier.joblib",
+        "anomaly_detector.joblib",
+        "evaluation_metrics.json"
+    ]
+    files_exist = all(os.path.exists(os.path.join(models_dir, f)) for f in expected_files)
+    all_passed &= log_check("ML Disk Artifacts (backend/models/)", files_exist, f"All 7 model weights and evaluation files verified on disk")
+
+    print("=" * 70)
+    if all_passed:
+        print("[SUCCESS] ALL SYSTEM CHECKS PASSED: The platform is functioning flawlessly!")
+    else:
+        print("[WARNING] Some checks failed. Review details above.")
+    print("=" * 70)
+    return all_passed
 
 if __name__ == "__main__":
-    main()
+    success = run_verification()
+    sys.exit(0 if success else 1)
