@@ -21,15 +21,23 @@ const App = {
         this._setupTabs();
 
         // 2. Initialize 3D WebGL Scene
-        if (window.EVFleet3DScene) {
-            this.scene3D = new EVFleet3DScene("three-canvas-container", (selectedId) => {
-                this.selectVehicle(selectedId);
-            });
+        try {
+            if (window.EVFleet3DScene) {
+                this.scene3D = new EVFleet3DScene("three-canvas-container", (selectedId) => {
+                    this.selectVehicle(selectedId);
+                });
+            }
+        } catch (e3d) {
+            console.warn("3D Scene initialization skipped/failed:", e3d);
         }
 
         // 3. Initialize Charts
-        if (window.ChartManager) {
-            ChartManager.initTelemetryCharts();
+        try {
+            if (window.ChartManager) {
+                ChartManager.initTelemetryCharts();
+            }
+        } catch (eChart) {
+            console.warn("Chart initialization skipped/failed:", eChart);
         }
 
         // 4. Setup Simulation Controls
@@ -39,12 +47,22 @@ const App = {
         this._setupMaintenanceCenter();
 
         // 6. Initial Data Load & Start Polling
-        await this.refreshFleet();
-        await this.loadVehicleDetails(this.selectedVehicleId);
-        await this.loadMLBenchmarks();
-        await this.loadAlerts();
+        try {
+            await this.refreshSimStatus();
+            await this.refreshFleet();
+            await this.loadVehicleDetails(this.selectedVehicleId);
+            await this.loadMLBenchmarks();
+            await this.loadAlerts();
+        } catch (err) {
+            console.error("Initial load error:", err);
+            const connDot = document.getElementById("conn-dot");
+            const connText = document.getElementById("conn-text");
+            if (connDot) connDot.classList.add("disconnected");
+            if (connText) connText.textContent = "Backend Offline";
+        }
 
         // Live polling cadence (1.5 seconds)
+        if (this.pollInterval) clearInterval(this.pollInterval);
         this.pollInterval = setInterval(() => {
             this.pollLoop();
         }, 1500);
@@ -111,46 +129,27 @@ const App = {
 
         if (btnStart) {
             btnStart.addEventListener("click", async () => {
-                try {
-                    await API.startSimulation();
-                    this._updateSimControlsUI(true);
-                    this.showToast("Simulation Started — Telemetry Active");
-                    await this.refreshSimStatus();
-                    await this.pollLoop();
-                } catch (err) {
-                    console.error("Failed to start simulation:", err);
-                    this.showToast(`Error: ${err.message || "Failed to start simulation"}`, "error");
-                }
+                await API.startSimulation();
+                this._updateSimControlsUI(true);
+                this.showToast("Simulation Started");
             });
         }
 
         if (btnPause) {
             btnPause.addEventListener("click", async () => {
-                try {
-                    await API.pauseSimulation();
-                    this._updateSimControlsUI(false);
-                    this.showToast("Simulation Paused");
-                    await this.refreshSimStatus();
-                } catch (err) {
-                    console.error("Failed to pause simulation:", err);
-                    this.showToast(`Error: ${err.message || "Failed to pause simulation"}`, "error");
-                }
+                await API.pauseSimulation();
+                this._updateSimControlsUI(false);
+                this.showToast("Simulation Paused");
             });
         }
 
         if (btnReset) {
             btnReset.addEventListener("click", async () => {
-                try {
-                    await API.resetSimulation();
-                    this._updateSimControlsUI(false);
-                    await this.refreshSimStatus();
-                    await this.refreshFleet();
-                    await this.loadVehicleDetails(this.selectedVehicleId);
-                    this.showToast("Simulation Reset to Initial Baseline");
-                } catch (err) {
-                    console.error("Failed to reset simulation:", err);
-                    this.showToast(`Error: ${err.message || "Failed to reset simulation"}`, "error");
-                }
+                await API.resetSimulation();
+                this._updateSimControlsUI(false);
+                await this.refreshFleet();
+                await this.loadVehicleDetails(this.selectedVehicleId);
+                this.showToast("Simulation Reset to Initial Baseline");
             });
         }
 

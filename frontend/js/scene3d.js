@@ -19,6 +19,14 @@ class EVFleet3DScene {
         this.camera = null;
         this.renderer = null;
         this.controls = null;
+
+        if (typeof THREE === "undefined") {
+            console.warn("Three.js is not loaded. Showing fallback 3D placeholder.");
+            this.isSupported = false;
+            this._showFallback();
+            return;
+        }
+
         this.raycaster = new THREE.Raycaster();
         this.mouse = new THREE.Vector2();
 
